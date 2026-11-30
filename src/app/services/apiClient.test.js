@@ -17,7 +17,7 @@ const unauthorizedBody = { error: { code: "unauthorized", message: "no session" 
 
 describe("apiClient", () => {
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setCsrfToken(null);
         setUnauthorizedHandler(null);
     });
@@ -113,7 +113,7 @@ describe("apiClient", () => {
     });
 
     it("на 401 unauthorized вызывает хук и бросает ApiError со статусом", async () => {
-        const onUnauthorized = jest.fn();
+        const onUnauthorized = vi.fn();
         setUnauthorizedHandler(onUnauthorized);
         fetch.mockResolvedValue(reply(401, unauthorizedBody));
 
@@ -125,7 +125,7 @@ describe("apiClient", () => {
     });
 
     it("401 auth_failed не вызывает хук и бросает ApiError с кодом", async () => {
-        const onUnauthorized = jest.fn();
+        const onUnauthorized = vi.fn();
         setUnauthorizedHandler(onUnauthorized);
         fetch.mockResolvedValue(reply(401, { error: { code: "auth_failed", message: "bad" } }));
 
@@ -137,7 +137,7 @@ describe("apiClient", () => {
     });
 
     it("401 без кода (пустое тело) не вызывает хук", async () => {
-        const onUnauthorized = jest.fn();
+        const onUnauthorized = vi.fn();
         setUnauthorizedHandler(onUnauthorized);
         fetch.mockResolvedValue(reply(401));
 
@@ -152,7 +152,7 @@ describe("apiClient", () => {
     });
 
     it("на 403 бросает ApiError и не вызывает хук 401", async () => {
-        const onUnauthorized = jest.fn();
+        const onUnauthorized = vi.fn();
         setUnauthorizedHandler(onUnauthorized);
         fetch.mockResolvedValue(reply(403));
 
@@ -170,7 +170,7 @@ describe("apiClient", () => {
     });
 
     it("сетевую ошибку не превращает в 401 и хук не зовёт", async () => {
-        const onUnauthorized = jest.fn();
+        const onUnauthorized = vi.fn();
         setUnauthorizedHandler(onUnauthorized);
         fetch.mockRejectedValue(new TypeError("Failed to fetch"));
 
@@ -190,7 +190,7 @@ describe("apiClient", () => {
 
 describe("apiClient: skipUnauthorizedHandler", () => {
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setUnauthorizedHandler(null);
     });
 
@@ -199,7 +199,7 @@ describe("apiClient: skipUnauthorizedHandler", () => {
     });
 
     it("401 с skipUnauthorizedHandler не вызывает хук, но бросает ApiError", async () => {
-        const handler = jest.fn();
+        const handler = vi.fn();
         setUnauthorizedHandler(handler);
         fetch.mockResolvedValue(reply(401, unauthorizedBody));
 
@@ -212,7 +212,7 @@ describe("apiClient: skipUnauthorizedHandler", () => {
 
 describe("apiClient: ApiError.code, details, retryAfter", () => {
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setUnauthorizedHandler(null);
     });
 
@@ -323,7 +323,7 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
     const csrfBody = { error: { code: "csrf_invalid", message: "bad token" } };
 
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setCsrfToken("old");
         setUnauthorizedHandler(null);
         setCsrfRecoveryHandler(null);
@@ -334,7 +334,7 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
     });
 
     it("вызывает перечитывание сессии и повторяет запрос один раз с новым токеном", async () => {
-        const recover = jest.fn(async () => {
+        const recover = vi.fn(async () => {
             setCsrfToken("new");
             return true;
         });
@@ -352,9 +352,9 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
     });
 
     it("повторный 403 — обычный ApiError, без второго повтора и без хука 401", async () => {
-        const onUnauthorized = jest.fn();
+        const onUnauthorized = vi.fn();
         setUnauthorizedHandler(onUnauthorized);
-        const recover = jest.fn(async () => true);
+        const recover = vi.fn(async () => true);
         setCsrfRecoveryHandler(recover);
         fetch.mockResolvedValue(reply(403, csrfBody));
 
@@ -367,7 +367,7 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
 
     it("параллельные 403 ждут одно перечитывание, каждый запрос повторяется", async () => {
         let release;
-        const recover = jest.fn(
+        const recover = vi.fn(
             () => new Promise((resolve) => {
                 release = () => resolve(true);
             })
@@ -388,7 +388,7 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
     });
 
     it("если перечитывание сообщило «не повторять» (другой пользователь, закрытая сессия), запрос завершается исходным 403", async () => {
-        setCsrfRecoveryHandler(jest.fn(async () => false));
+        setCsrfRecoveryHandler(vi.fn(async () => false));
         fetch.mockResolvedValue(reply(403, csrfBody));
 
         await expect(apiRequest("/api/x", { method: "POST" })).rejects.toMatchObject({ status: 403, code: "csrf_invalid" });
@@ -396,7 +396,7 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
     });
 
     it("если перечитывание упало, запрос завершается исходным 403", async () => {
-        setCsrfRecoveryHandler(jest.fn(async () => {
+        setCsrfRecoveryHandler(vi.fn(async () => {
             throw new TypeError("Failed to fetch");
         }));
         fetch.mockResolvedValue(reply(403, csrfBody));
@@ -406,7 +406,7 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
     });
 
     it("403 с другим кодом или без кода не запускает перечитывание", async () => {
-        const recover = jest.fn(async () => true);
+        const recover = vi.fn(async () => true);
         setCsrfRecoveryHandler(recover);
         fetch.mockResolvedValueOnce(reply(403, { error: { code: "user_disabled" } })).mockResolvedValueOnce(reply(403));
 
@@ -417,7 +417,7 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
     });
 
     it("403 csrf_invalid на GET не запускает перечитывание", async () => {
-        const recover = jest.fn(async () => true);
+        const recover = vi.fn(async () => true);
         setCsrfRecoveryHandler(recover);
         fetch.mockResolvedValue(reply(403, csrfBody));
 

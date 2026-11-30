@@ -25,9 +25,9 @@ const fakeCrypto = (seed) => ({
 
 describe('createClientId', () => {
   it('использует crypto.randomUUID, если он есть', () => {
-    const randomUUID = jest.fn(() => 'from-random-uuid');
+    const randomUUID = vi.fn(() => 'from-random-uuid');
 
-    withCrypto({ randomUUID, getRandomValues: jest.fn() }, () => {
+    withCrypto({ randomUUID, getRandomValues: vi.fn() }, () => {
       expect(createClientId()).toBe('from-random-uuid');
     });
 

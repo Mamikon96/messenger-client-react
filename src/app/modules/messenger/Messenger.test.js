@@ -5,12 +5,12 @@ import Messenger from "./Messenger";
 import { rootReducer } from "../../store";
 import * as chatsApi from "../../services/chatsApi";
 
-jest.mock("../../services/chatsApi");
-jest.mock("../../services/wsService");
-jest.mock("./components/dialog/Dialog", () => () => <div>dialog</div>);
+vi.mock("../../services/chatsApi");
+vi.mock("../../services/wsService");
+vi.mock("./components/dialog/Dialog", () => ({ default: () => <div>dialog</div> }));
 
 afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
 });
 
 test("при показе мессенджера список чатов загружается с сервера", async () => {

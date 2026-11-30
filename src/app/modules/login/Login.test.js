@@ -7,7 +7,7 @@ import { checkSession, sessionClosed } from "../../reducers/auth";
 import * as authApi from "../../services/authApi";
 import { ApiError } from "../../services/apiClient";
 
-jest.mock("../../services/authApi");
+vi.mock("../../services/authApi");
 
 const user = { id: "1", login: "alice", firstName: "Alice", lastName: "Tester", name: "Alice Tester", avatarUrl: "" };
 
@@ -30,7 +30,7 @@ const fillAndSubmit = (login, password, submitName) => {
 };
 
 afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
 });
 
 describe("Login: форма логина и пароля", () => {

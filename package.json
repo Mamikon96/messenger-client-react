@@ -12,15 +12,13 @@
     "@testing-library/user-event": "^13.5.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-redux": "^9.1.2",
-    "react-scripts": "5.0.1"
+    "react-redux": "^9.1.2"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "test:unit": "react-scripts test --watchAll=false",
+    "start": "vite",
+    "build": "vite build",
+    "test": "vitest",
+    "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "mock-bff": "node mock-bff/server.js",
     "accept": "bash scripts/accept.sh"
@@ -31,6 +29,16 @@
       "react-app/jest"
     ],
     "overrides": [
+      {
+        "files": [
+          "src/**/*.test.js",
+          "src/setupTests.js",
+          "src/**/__mocks__/*.js"
+        ],
+        "globals": {
+          "vi": "readonly"
+        }
+      },
       {
         "files": [
           "e2e/**/*.js"
@@ -284,6 +292,12 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
-    "http-proxy-middleware": "^2.0.10"
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^8.57.1",
+    "eslint-config-react-app": "^7.0.1",
+    "jsdom": "^31.0.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

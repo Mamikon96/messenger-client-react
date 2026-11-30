@@ -57,3 +57,14 @@
 - **FE-172 (P3)** `ErrorBoundary`: фокус на fallback, тест границы `Login`, e2e без хаков (ревью FE-47). Подробности: `.ai/memory/backlog/FE-172.md`
 - **FE-173 (P3)** Outbox повторяет отправку при ошибке формы ответа (`messages.js`, 3 лишних повтора); MINOR ревью FE-171. Подробности: `.ai/memory/backlog/FE-173.md`
 - **FE-176 (P3)** Причина зависаний Node-клиента Playwright в полном e2e (ревью FE-175). Подробности: `.ai/memory/backlog/FE-176.md`
+- **FE-06 (P2)** Тесты на долг по существующему коду, не покрытому FE-26…FE-45 (`Chat`, `Header`, `Messenger` и др.). Подробности: `.ai/memory/backlog/FE-06.md`
+- **FE-59 (P2)** Маршрутизация на `react-router` 7.x (FE-D31): сначала спросить пользователя, нужен ли роутер после FE-D38. Подробности: `.ai/memory/backlog/FE-59.md`
+- **FE-167 (P2)** Расход `qa-tester`: 48% cache read субагентов, ~36 вызовов на запуск; проверить бюджет 12 + 6n (аудит 2026-10-22). Подробности: `.ai/memory/backlog/FE-167.md`
+- **FE-186 (P1)** Эпик FE-177, C: `ui/popover` для `UserMenu` и `ui/dialog-trigger` для `GroupManage`/`InviteMembers`. Подробности: `.ai/memory/backlog/FE-186.md`
+- **FE-187 (P1)** Эпик FE-177, C: `ListRow`, `Badge`, набор иконок `ui/icon`; захардкоженные размеры → токены. Подробности: `.ai/memory/backlog/FE-187.md`
+- **FE-188 (P1)** Эпик FE-177, D: разбор `messenger/components/dialog/Dialog.js` на хуки (`useChatScroll`, `useMessageComposer`) и компоненты. Подробности: `.ai/memory/backlog/FE-188.md`
+- **FE-189 (P1)** Эпик FE-177, D: чистка `Login`, `UserMenu`, `GroupManage`, `Chats`, `CreateGroup`; удалить пустой `modules/form/`. Подробности: `.ai/memory/backlog/FE-189.md`
+- **FE-190 (P1)** Эпик FE-177, E: инфраструктура TypeScript (`allowJs`, `tsc` в приёмке, typescript-eslint), перевод `services/` и `reducers/`. Подробности: `.ai/memory/backlog/FE-190.md`
+- **FE-191 (P1)** Эпик FE-177, E: TypeScript для `hooks/`, `ui/`, `theme/`. Подробности: `.ai/memory/backlog/FE-191.md`
+- **FE-192 (P1)** Эпик FE-177, E: TypeScript для фичевых модулей, `App`, `index`, unit-тестов. Подробности: `.ai/memory/backlog/FE-192.md`
+- **FE-177 (P1)** Эпик: рефакторинг (DRY, примитивы, хуки) и миграция на Vite/Vitest, React 19, ESLint 10, TS; подзадачи FE-178…FE-192. Подробности: `.ai/memory/backlog/FE-177.md`

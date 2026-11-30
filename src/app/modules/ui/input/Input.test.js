@@ -17,7 +17,7 @@ describe("Input", () => {
     });
 
     test("ввод вызывает onChange, value контролируется снаружи", () => {
-        const onChange = jest.fn();
+        const onChange = vi.fn();
         render(<Input label="Имя" value="" onChange={onChange} />);
         userEvent.type(screen.getByLabelText("Имя"), "a");
         expect(onChange).toHaveBeenCalled();

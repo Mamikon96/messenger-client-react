@@ -4,7 +4,7 @@
 
 - Порядок: **сначала unit- и e2e-тесты, потом реализация** (тесты должны падать до кода).
 - Новое поведение = unit и/или e2e-тест в рамках той же задачи.
-- Unit: Jest + Testing Library, рядом с кодом, `src/**/*.test.js` (пример: `src/app/reducers/chats.test.js`). Запуск: `npm test`.
+- Unit: Vitest + Testing Library, рядом с кодом, `src/**/*.test.js` (пример: `src/app/reducers/chats.test.js`). Запуск: `npm test`.
 - e2e: Playwright, папка `e2e/` (пример: `e2e/smoke.spec.js`), конфиг `playwright.config.js` (chromium, dev-сервер на порту 3100).
 - Цикл разработки (FE-D35): после каждой итерации правок — `bash scripts/check-fast.sh` (`--dry-run` — показать выбор): проверка контракта, ESLint по изменённым `.js`, Jest `--findRelatedTests` по изменённым `src/**/*.js`, тесты `scripts/` для изменённых скриптов, e2e по тегам active-кейсов контракта задачи ветки и изменённым спекам (изменён общий файл `e2e/` — весь e2e). Изменения — относительно точки ответвления от `develop`, с незакоммиченными. Это не приёмка: штамп не пишет.
 - Целиком: `npm run accept` — один раз, когда `check-fast.sh` зелёный (см. `acceptance.md`), включая ESLint с `--max-warnings=0`; ложные срабатывания правил Testing Library/Jest в `e2e/` и тестах `scripts/` сняты `overrides` в `package.json` (FE-D24), `eslint-disable` в коде не используется.

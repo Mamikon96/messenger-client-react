@@ -10,8 +10,8 @@ import { ApiError } from "../../../../services/apiClient";
 import { searchUsers } from "../../../../services/usersApi";
 import * as chatsApi from "../../../../services/chatsApi";
 
-jest.mock("../../../../services/chatsApi");
-jest.mock("../../../../services/usersApi");
+vi.mock("../../../../services/chatsApi");
+vi.mock("../../../../services/usersApi");
 
 const message = { chatId: "d1", seq: 12, senderId: "u2", clientId: "k1", body: "привет, как дела", createdAt: "2026-10-15T10:00:00.000Z" };
 const direct = { id: "d1", type: "direct", title: null, lastSeq: 12, lastMessage: message, unreadCount: 3, peer: { id: "u2", name: "Bob", avatarUrl: "" } };
@@ -35,7 +35,7 @@ const renderChats = async (response, props = {}) => {
 };
 
 afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
 });
 
 describe("Chats: загрузка и список", () => {
@@ -75,7 +75,7 @@ describe("Chats: загрузка и список", () => {
     });
 
     test("ошибка — alert «Не удалось загрузить чаты.» и «Повторить», который вызывает onRetry", async () => {
-        const onRetry = jest.fn();
+        const onRetry = vi.fn();
         const { store } = await renderChats(Promise.reject(new Error("network")), { onRetry });
         await load(store);
 
@@ -102,7 +102,7 @@ describe("Chats: загрузка и список", () => {
 
         // две кнопки чатов и «Новая группа»
         expect(await screen.findAllByRole("button")).toHaveLength(3);
-        expect(within(screen.getByRole("button", { name: "Bob привет, как дела 3 непрочитанных" })).getByText("B")).toBeInTheDocument();
+        expect(within(screen.getByRole("button", { name: /^Bob\s*привет, как дела\s*3 непрочитанных$/ })).getByText("B")).toBeInTheDocument();
         expect(within(screen.getByRole("button", { name: "Team" })).getByText("T")).toBeInTheDocument();
         expect(screen.queryByText(/Members/)).not.toBeInTheDocument();
     });

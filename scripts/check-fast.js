@@ -41,7 +41,7 @@ function planChecks({ changed, contractCases, exists }) {
   if (unit.length) {
     plan.push({
       name: 'unit',
-      cmd: ['npx', 'react-scripts', 'test', '--watchAll=false', '--passWithNoTests', '--findRelatedTests', ...unit],
+      cmd: ['npx', 'vitest', 'related', '--run', '--passWithNoTests', ...unit],
       env: CI,
     });
   }

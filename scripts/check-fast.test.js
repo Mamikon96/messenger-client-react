@@ -24,10 +24,10 @@ test.describe('planChecks', () => {
     assert.deepEqual(step(p, 'ESLint').cmd, ['npx', 'eslint', '--max-warnings=0', 'src/app/a.js', 'mock-bff/server.js', 'e2e/helpers/auth.js']);
   });
 
-  test('unit — Jest по связанным тестам изменённых .js в src, в режиме CI', () => {
+  test('unit — Vitest по связанным тестам изменённых .js в src, в режиме CI', () => {
     const s = step(plan(['src/app/a.js', 'src/app/a.test.js', 'src/app/a.css']), 'unit');
     assert.deepEqual(s.cmd, [
-      'npx', 'react-scripts', 'test', '--watchAll=false', '--passWithNoTests', '--findRelatedTests',
+      'npx', 'vitest', 'related', '--run', '--passWithNoTests',
       'src/app/a.js', 'src/app/a.test.js',
     ]);
     assert.equal(s.env.CI, 'true');

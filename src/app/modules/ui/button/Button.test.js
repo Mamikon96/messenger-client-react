@@ -16,7 +16,7 @@ describe("Button", () => {
     });
 
     test("передаёт className, type и обработчик клика", () => {
-        const onClick = jest.fn();
+        const onClick = vi.fn();
         render(<Button className="extra" type="submit" onClick={onClick}>Go</Button>);
         const button = screen.getByRole("button", { name: "Go" });
         expect(button).toHaveClass("extra");
@@ -26,14 +26,14 @@ describe("Button", () => {
     });
 
     test("disabled не вызывает onClick", () => {
-        const onClick = jest.fn();
+        const onClick = vi.fn();
         render(<Button disabled onClick={onClick}>Go</Button>);
         userEvent.click(screen.getByRole("button"));
         expect(onClick).not.toHaveBeenCalled();
     });
 
     test("loading: aria-disabled и aria-busy, не disabled, клик игнорируется, текст остаётся", () => {
-        const onClick = jest.fn();
+        const onClick = vi.fn();
         render(<Button loading onClick={onClick}>Войти</Button>);
         const button = screen.getByRole("button", { name: /Войти/ });
         expect(button).not.toBeDisabled();
@@ -54,7 +54,7 @@ describe("Button", () => {
     });
 
     test("loading: submit формы не происходит", () => {
-        const onSubmit = jest.fn((event) => event.preventDefault());
+        const onSubmit = vi.fn((event) => event.preventDefault());
         render(
             <form onSubmit={onSubmit}>
                 <Button loading type="submit">Войти</Button>
@@ -86,7 +86,7 @@ describe("Button", () => {
         });
 
         test("loading: aria-busy и aria-disabled, переход отменяется, onClick не вызывается", () => {
-            const onClick = jest.fn();
+            const onClick = vi.fn();
             render(<Button href="/go" loading onClick={onClick}>Go</Button>);
             const link = screen.getByRole("link", { name: /Go/ });
             expect(link).toHaveAttribute("aria-busy", "true");
@@ -104,7 +104,7 @@ describe("Button", () => {
         });
 
         test("активная ссылка не отменяет переход и вызывает onClick", () => {
-            const onClick = jest.fn();
+            const onClick = vi.fn();
             render(<Button href="/go" onClick={onClick}>Go</Button>);
             const handler = (event) => event.preventDefault();
             document.addEventListener("click", handler);

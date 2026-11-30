@@ -12,7 +12,7 @@ import * as chatsApi from '../services/chatsApi';
 // Ответ GET /api/chats/:id/messages: { messages, hasMore } (docs/client-integration.md, §3.9); hasMore задаёт сервер.
 const withHasMore = (messages, hasMore = false) => ({ messages, hasMore });
 
-jest.mock('../services/chatsApi');
+vi.mock('../services/chatsApi');
 
 const wrap = (chats) => ({ chats });
 
@@ -207,7 +207,7 @@ describe('chats reducer', () => {
     const makeStore = () => configureStore({ reducer: { chats: reducer, users } });
 
     afterEach(() => {
-      jest.resetAllMocks();
+      vi.resetAllMocks();
     });
 
     it('статус: idle → loading → succeeded', async () => {
@@ -666,7 +666,7 @@ describe('chats reducer', () => {
     };
 
     afterEach(() => {
-      jest.resetAllMocks();
+      vi.resetAllMocks();
     });
 
     it('запрашивает чат и последние PAGE_SIZE (50) сообщений с signal', async () => {
@@ -815,7 +815,7 @@ describe('chats reducer', () => {
     };
 
     afterEach(() => {
-      jest.resetAllMocks();
+      vi.resetAllMocks();
     });
 
     it('запрашивает before = минимальный seq и limit 50, добавляет сообщения к уже загруженным', async () => {
@@ -963,7 +963,7 @@ describe('markChatRead (прочтение чата)', () => {
   const unread = (store, id = 'g1') => selectChatById(store.getState(), id).unreadCount;
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('шлёт POST read с seq и signal; после успеха при seq >= lastSeq счётчик обнуляется', async () => {

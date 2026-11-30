@@ -10,8 +10,8 @@ bash scripts/check-state.sh
 echo "==> ESLint (src, e2e, scripts, mock-bff)"
 npx eslint src e2e scripts mock-bff --max-warnings=0
 
-echo "==> Unit-тесты (Jest)"
-CI=true npx react-scripts test --watchAll=false
+echo "==> Unit-тесты (Vitest)"
+CI=true npx vitest run
 
 echo "==> Тесты чекеров, правил ESLint и hook-скриптов (node --test)"
 node --test scripts/check-state.test.js scripts/check-contract.test.js scripts/qa-required.test.js scripts/eslint-rules.test.js scripts/check-memory.test.js scripts/accept-stamp.test.js scripts/hooks.test.js scripts/check-fast.test.js scripts/mock-bff-port.test.js scripts/git-task.test.js

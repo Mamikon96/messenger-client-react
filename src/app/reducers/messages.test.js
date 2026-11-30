@@ -2,18 +2,18 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import reducer, { retryMessage, selectChatMessages, sendMessage } from './messages';
 import chats, { chatReceived, fetchChats, selectChatById } from './chats';
 import outbox, { selectChatOutbox } from './outbox';
+import * as chatsApi from '../services/chatsApi';
+import { createClientId } from '../services/clientId';
 import { ApiError } from '../services/apiClient';
 import { chatRemoved, messageAdded } from './messageEvents';
 import { fetchOlderMessages, loadChatHistory } from './chatHistory';
 
-jest.mock('../services/chatsApi');
-jest.mock('../services/clientId', () => ({ createClientId: jest.fn() }));
-const { createClientId } = require('../services/clientId');
+vi.mock('../services/chatsApi');
+vi.mock('../services/clientId', () => ({ createClientId: vi.fn() }));
 
 // Чат с флагом local (не из ответа сервера): фикстура вместо удалённого события chatCreated.
 const localChat = (id, title) =>
   chatReceived({ id, type: 'group', title, lastSeq: 0, lastMessage: null, unreadCount: 0, local: true });
-const chatsApi = require('../services/chatsApi');
 
 const dto = (chatId, seq, body = `m${seq}`) => ({
   chatId,
@@ -176,7 +176,7 @@ describe('sendMessage в серверном чате (FE-40)', () => {
   };
   const advance = async (ms) => {
     await flush();
-    jest.advanceTimersByTime(ms);
+    vi.advanceTimersByTime(ms);
     await flush();
   };
   const serverDto = (seq, clientId = 'k1', body = 'привет') => ({
@@ -197,15 +197,15 @@ describe('sendMessage в серверном чате (FE-40)', () => {
   const outboxOf = (store) => selectChatOutbox(store.getState(), 's1');
 
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.spyOn(Math, 'random').mockReturnValue(0);
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
     createClientId.mockReturnValue('k1');
     chatsApi.postMessage.mockReset();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('сообщение сразу попадает в очередь со статусом sending, POST уходит с clientId и без seq', async () => {

@@ -26,7 +26,7 @@
 5. `README.md` пустой (одна строка). → FE-08
 7. Расхождение с `docs/client-integration.md` (FE-D12; план — FE-33…FE-45):
     - `mock-bff/server.js`: `401` без сессии (`session`, `logout`, прочие `/api/*`) — `{error:{code:"unauthorized"}}`; `403` при неверном CSRF — `{error:{code:"csrf_invalid"}}` (FE-96), `404` — с пустым телом; cookie сессии без `Secure`, только auth; остальные `/api/*` — 404; проверки `Origin` и rate limit нет (`429` в e2e — `page.route`).
-    - `src/setupProxy.js`: `/api` проксируется на `BACKEND_URL` (по умолчанию `http://localhost:3333`), `/ws` нет; путь `/ws` бэкенда совпадает с HMR-сокетом CRA (гипотеза, проверить запуском — FE-33, FE-D14). Порт реального бэкенда — всегда 3333 (решено пользователем 2026-10-09); e2e и qa-tester задают `BACKEND_URL` на mock-BFF (3334, `DEFAULT_PORT` в `mock-bff/server.js`, FE-81); `/ws` и `.env.example` — FE-33.
+    - `vite.config.mjs` (`server.proxy`): `/api` проксируется на `BACKEND_URL` (по умолчанию `http://localhost:3333`), `/ws` нет; путь `/ws` бэкенда совпадает с HMR-сокетом CRA (гипотеза, проверить запуском — FE-33, FE-D14). Порт реального бэкенда — всегда 3333 (решено пользователем 2026-10-09); e2e и qa-tester задают `BACKEND_URL` на mock-BFF (3334, `DEFAULT_PORT` в `mock-bff/server.js`, FE-81); `/ws` и `.env.example` — FE-33.
 9. `mock-bff/server.js`: не отдаёт чаты и историю (`GET /api/chats` всегда `[]`, `GET /api/chats/:id`, `/messages`, `POST .../messages` — 404); созданный из поиска чат на стенде сразу с ошибкой загрузки сообщений, новый чат встаёт в конец списка, а не наверх. → FE-159
 
 ## Последняя приёмка

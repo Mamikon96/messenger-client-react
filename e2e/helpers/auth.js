@@ -32,10 +32,14 @@ const login = async (page) => {
   await expect(userMenuButton(page)).toBeVisible();
 };
 
+// Реальная сессия mock-BFF. Запрос идёт из страницы, а не через Node-клиент Playwright (`page.request`): тот иногда зависает на секунды (FE-175).
+const sessionUser = (page) => page.evaluate(async () => (await (await fetch('/api/auth/session')).json()).user);
+
 // Id вошедшего пользователя: в mock-BFF он случайный (`user-<hex>`), берётся из реальной сессии.
-const sessionUserId = async (page) => (await (await page.request.get('/api/auth/session')).json()).user.id;
+const sessionUserId = async (page) => (await sessionUser(page)).id;
 
 module.exports = {
+  sessionUser,
   sessionUserId,
   MOCK_USER_LOGIN,
   MOCK_USER_PASSWORD,

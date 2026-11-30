@@ -1,4 +1,5 @@
 import { Input } from "../../../ui/input/Input";
+import { VisuallyHidden } from "../../../ui/visually-hidden/VisuallyHidden";
 import { UserRow } from "./UserRow";
 import "./PeopleSearch.css";
 
@@ -22,7 +23,7 @@ function PeopleSearch({ query, onQueryChange, status, results, getAction, error 
                 onChange={(event) => onQueryChange(event.target.value)}
                 autoComplete="off"
             />
-            <p className="people-search__sr-only" role="status">{statusText()}</p>
+            <VisuallyHidden as="p" role="status">{statusText()}</VisuallyHidden>
             {status !== "idle" && (
                 <div className="people-search__result">
                     <h3 className="people-search__title">Люди</h3>

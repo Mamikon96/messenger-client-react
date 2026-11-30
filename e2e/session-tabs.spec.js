@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { login, signIn, submitCredentials, signInControl, sessionUserId, userMenuButton, MOCK_USER_PASSWORD } = require('./helpers/auth');
+const { login, signIn, submitCredentials, signInControl, sessionUser, sessionUserId, userMenuButton, MOCK_USER_PASSWORD } = require('./helpers/auth');
 
 const OTHER_USER_LOGIN = 'bob';
 const OTHER_USER_NAME = 'Bob Tester';
@@ -9,16 +9,27 @@ const OTHER_USER_NAME = 'Bob Tester';
 const CHAT = { id: 'g1', type: 'group', title: 'Secret room', lastSeq: 0, lastMessage: null, unreadCount: 0 };
 const CHAT_DTO = { id: 'g1', type: 'group', title: 'Secret room', lastSeq: 0, members: [] };
 
+const PASS_THROUGH_HEADER = 'x-e2e-pass-through';
+
 const mockServer = async (page) => {
   const accepted = [];
-  const sessionLogin = async () => (await (await page.request.get('/api/auth/session')).json()).user.login;
+  const sessionLogin = async () => (await sessionUser(page)).login;
   await page.route('**/api/chats', async (route) => route.fulfill({ json: (await sessionLogin()) === 'alice' ? [CHAT] : [] }));
   await page.route('**/api/chats/g1', (route) => route.fulfill({ json: CHAT_DTO }));
   await page.route('**/api/chats/g1/messages**', async (route) => {
     if (route.request().method() !== 'POST') return route.fulfill({ json: { messages: [], hasMore: false } });
-    const response = await route.fetch();
-    if (response.status() === 403) return route.fulfill({ response });
-    const data = route.request().postDataJSON();
+    const request = route.request();
+    if (request.headers()[PASS_THROUGH_HEADER]) return route.continue();
+    // Проверка CSRF — на реальном mock-BFF: тот же запрос повторяется из страницы (Node-клиент `route.fetch` зависает, FE-175) и проходит насквозь по метке.
+    const real = await page.evaluate(
+      async ({ url, headers, body, marker }) => {
+        const res = await fetch(url, { method: 'POST', headers: { ...headers, [marker]: '1' }, body });
+        return { status: res.status, body: await res.text(), contentType: res.headers.get('content-type') };
+      },
+      { url: request.url(), headers: request.headers(), body: request.postData(), marker: PASS_THROUGH_HEADER },
+    );
+    if (real.status === 403) return route.fulfill({ status: 403, body: real.body, contentType: real.contentType ?? undefined });
+    const data = request.postDataJSON();
     accepted.push(data);
     return route.fulfill({
       status: 201,

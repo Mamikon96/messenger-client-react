@@ -512,7 +512,12 @@ test('POST /api/chats/:id/members: сто участников — лимит, �
       await other.dispose();
     }
   };
-  for (let i = 0; i < 98; i += 1) expect((await add((await register(i)).id)).status()).toBe(204);
+  // Регистрация пачками параллельно (последовательно — ~27 с при лимите 30 с); добавление — по порядку.
+  const BATCH = 14;
+  for (let from = 0; from < 98; from += BATCH) {
+    const batch = await Promise.all(Array.from({ length: Math.min(BATCH, 98 - from) }, (_, k) => register(from + k)));
+    for (const user of batch) expect((await add(user.id)).status()).toBe(204);
+  }
   expect((await (await api.get(`/api/chats/${group.id}`)).json()).members).toHaveLength(100);
 
   const extra = await register(98);

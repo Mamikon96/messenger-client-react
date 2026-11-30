@@ -4,7 +4,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { useRealtime } from "./useRealtime";
 import { nudgeRealtime, reconcileRealtime, startRealtime } from "../../reducers/realtime";
 
-jest.mock("../../reducers/realtime", () => ({ startRealtime: jest.fn(), nudgeRealtime: jest.fn(), reconcileRealtime: jest.fn() }));
+vi.mock("../../reducers/realtime", () => ({ startRealtime: vi.fn(), nudgeRealtime: vi.fn(), reconcileRealtime: vi.fn() }));
 
 const setVisibility = (state) => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
 });
 
 const renderRealtime = () => {
@@ -69,7 +69,7 @@ test("фокус окна без visibilitychange — сверка списка 
 });
 
 test("visibilitychange и focus подряд при возврате на вкладку — одна сверка; событие позже окна — ещё одна", () => {
-    const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
     renderRealtime();
 
     document.dispatchEvent(new Event("visibilitychange"));

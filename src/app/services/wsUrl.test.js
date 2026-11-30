@@ -1,8 +1,8 @@
 import { getWsUrl } from './wsUrl';
 
 describe('getWsUrl', () => {
-  it('берёт адрес из REACT_APP_WS_URL', () => {
-    expect(getWsUrl({ REACT_APP_WS_URL: 'ws://localhost:3333/ws' }, { protocol: 'http:', host: 'localhost:3000' }))
+  it('берёт адрес из VITE_WS_URL', () => {
+    expect(getWsUrl({ VITE_WS_URL: 'ws://localhost:3333/ws' }, { protocol: 'http:', host: 'localhost:3000' }))
       .toBe('ws://localhost:3333/ws');
   });
 
@@ -15,6 +15,6 @@ describe('getWsUrl', () => {
   });
 
   it('пустая переменная считается незаданной', () => {
-    expect(getWsUrl({ REACT_APP_WS_URL: '' }, { protocol: 'https:', host: 'a.b' })).toBe('wss://a.b/ws');
+    expect(getWsUrl({ VITE_WS_URL: '' }, { protocol: 'https:', host: 'a.b' })).toBe('wss://a.b/ws');
   });
 });

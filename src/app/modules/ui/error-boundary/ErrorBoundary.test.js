@@ -12,10 +12,10 @@ describe('ErrorBoundary', () => {
   beforeEach(() => {
     shouldThrow = false;
     // React и componentDidCatch пишут перехваченную ошибку в console.error: тест её ожидает.
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   test('без ошибки показывает дочерние элементы', () => {
@@ -63,7 +63,7 @@ describe('ErrorBoundary', () => {
 
   test('actionLabel и onAction заменяют кнопку и сброс (корень: перезагрузка страницы)', async () => {
     shouldThrow = true;
-    const onAction = jest.fn();
+    const onAction = vi.fn();
     render(<ErrorBoundary actionLabel="Перезагрузить страницу" onAction={onAction}><Bomb /></ErrorBoundary>);
 
     await userEvent.click(screen.getByRole('button', { name: 'Перезагрузить страницу' }));

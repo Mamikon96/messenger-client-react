@@ -7,13 +7,13 @@ import { rootReducer } from "../../../../store";
 import { realtimeStatusChanged, startRealtime } from "../../../../reducers/realtime";
 import { createWsService } from "../../../../services/wsService";
 
-jest.mock("../../../../services/wsService", () => ({ createWsService: jest.fn() }));
+vi.mock("../../../../services/wsService", () => ({ createWsService: vi.fn() }));
 
 let service;
 
 const renderBanner = (status) => {
     createWsService.mockImplementation(() => {
-        service = { connect: jest.fn(), close: jest.fn() };
+        service = { connect: vi.fn(), close: vi.fn() };
         return service;
     });
     const store = configureStore({ reducer: rootReducer });

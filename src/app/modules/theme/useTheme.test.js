@@ -17,7 +17,7 @@ function mockMatchMedia(matches) {
             listeners.forEach((fn) => fn({ matches: next }));
         },
     };
-    window.matchMedia = jest.fn(() => media);
+    window.matchMedia = vi.fn(() => media);
 }
 
 const html = () => document.documentElement.getAttribute("data-theme");
@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     // jsdom не реализует matchMedia: возвращаем исходное состояние (в т.ч. «свойства нет»)
     if (originalMatchMedia === undefined) delete window.matchMedia;
     else window.matchMedia = originalMatchMedia;
@@ -109,8 +109,8 @@ describe("useTheme", () => {
     });
 
     test("сбой localStorage не ломает чтение и запись", () => {
-        jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("denied"); });
-        jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("denied"); });
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("denied"); });
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("denied"); });
         initTheme();
         const { result } = renderHook(() => useTheme());
         expect(result.current.mode).toBe("system");

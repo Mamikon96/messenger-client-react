@@ -8,7 +8,7 @@ import { checkSession } from "../../../../reducers/auth";
 import { ApiError } from "../../../../services/apiClient";
 import * as chatsApi from "../../../../services/chatsApi";
 
-jest.mock("../../../../services/chatsApi");
+vi.mock("../../../../services/chatsApi");
 
 const me = { id: "u1", login: "ann", firstName: "Ann", lastName: "", name: "Ann", avatarUrl: "" };
 const dto = { id: "g1", type: "group", title: "Team", lastSeq: 0, members: [{ userId: "u1", name: "Ann", avatarUrl: "", role: "owner" }] };
@@ -30,7 +30,7 @@ const open = async () => {
 };
 
 afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
 });
 
 describe("CreateGroup", () => {

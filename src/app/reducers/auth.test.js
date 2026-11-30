@@ -3,7 +3,7 @@ import reducer, { checkSession, login, logout, register, selectAuthStatus, selec
 import * as authApi from '../services/authApi';
 import { ApiError } from '../services/apiClient';
 
-jest.mock('../services/authApi');
+vi.mock('../services/authApi');
 
 const user = { id: '1', login: 'ann', firstName: 'Ann', lastName: '', name: 'Ann', avatarUrl: 'http://a/b.png' };
 
@@ -11,7 +11,7 @@ const makeStore = () => configureStore({ reducer: { auth: reducer } });
 
 describe('auth slice', () => {
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('стартует в loading без пользователя', () => {
@@ -252,7 +252,7 @@ describe('recoverCsrf (перечитывание сессии после 403 cs
   };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('тот же пользователь → true (запрос можно повторять), состояние не меняется', async () => {

@@ -13,7 +13,7 @@ describe("IconButton", () => {
     });
 
     test("клик и disabled", () => {
-        const onClick = jest.fn();
+        const onClick = vi.fn();
         const { rerender } = render(<IconButton label="Назад" onClick={onClick}>←</IconButton>);
         userEvent.click(screen.getByRole("button", { name: "Назад" }));
         expect(onClick).toHaveBeenCalledTimes(1);

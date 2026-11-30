@@ -11,7 +11,7 @@ import { usersReceived } from "../../../../reducers/users";
 import { ApiError } from "../../../../services/apiClient";
 import * as chatsApi from "../../../../services/chatsApi";
 
-jest.mock("../../../../services/chatsApi");
+vi.mock("../../../../services/chatsApi");
 
 const me = { id: "u1", login: "ann", firstName: "Ann", lastName: "", name: "Ann", avatarUrl: "" };
 const group = (members, extra = {}) => ({ id: "g1", type: "group", title: "Team", lastSeq: 0, lastMessage: null, unreadCount: 0, members, ...extra });
@@ -36,7 +36,7 @@ const open = () => userEvent.click(screen.getByRole("button", { name: "Упра�
 const modal = () => screen.getByRole("dialog", { name: "Управление группой" });
 
 afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
 });
 
 describe("GroupManage: кнопка", () => {

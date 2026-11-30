@@ -33,11 +33,11 @@ const createTimers = () => {
   const pending = new Map();
   let nextId = 1;
   return {
-    setTimer: jest.fn((fn, ms) => {
+    setTimer: vi.fn((fn, ms) => {
       pending.set(nextId, { fn, ms });
       return nextId++;
     }),
-    clearTimer: jest.fn((id) => pending.delete(id)),
+    clearTimer: vi.fn((id) => pending.delete(id)),
     pending,
     fire() {
       const [id, { fn }] = [...pending.entries()][0];
@@ -57,10 +57,10 @@ const setup = (overrides = {}) => {
     setTimer: timers.setTimer,
     clearTimer: timers.clearTimer,
     random: () => 0.5,
-    onFrame: jest.fn(),
-    onStatus: jest.fn(),
-    onSessionClosed: jest.fn(),
-    checkSession: jest.fn().mockResolvedValue({ id: 'u1' }),
+    onFrame: vi.fn(),
+    onStatus: vi.fn(),
+    onSessionClosed: vi.fn(),
+    checkSession: vi.fn().mockResolvedValue({ id: 'u1' }),
     ...overrides,
   };
   return { service: createWsService(options), timers, options };
@@ -239,7 +239,7 @@ describe('createWsService', () => {
     });
 
     it('4401 и сессии нет (null) — onSessionClosed, сокет не открывается', async () => {
-      const { service, options, timers } = setup({ checkSession: jest.fn().mockResolvedValue(null) });
+      const { service, options, timers } = setup({ checkSession: vi.fn().mockResolvedValue(null) });
       service.connect();
       lastSocket().open();
 
@@ -264,7 +264,7 @@ describe('createWsService', () => {
     });
 
     it('1006 до open и сессии нет — onSessionClosed', async () => {
-      const { service, options } = setup({ checkSession: jest.fn().mockResolvedValue(null) });
+      const { service, options } = setup({ checkSession: vi.fn().mockResolvedValue(null) });
       service.connect();
 
       lastSocket().drop(1006);
@@ -274,7 +274,7 @@ describe('createWsService', () => {
     });
 
     it('1006 на переподключённом сокете без open проверяет сессию, даже если прежний сокет открывался; сессии нет — onSessionClosed', async () => {
-      const { service, options, timers } = setup({ checkSession: jest.fn().mockResolvedValue(null) });
+      const { service, options, timers } = setup({ checkSession: vi.fn().mockResolvedValue(null) });
       service.connect();
       lastSocket().open();
 
@@ -289,7 +289,7 @@ describe('createWsService', () => {
     });
 
     it('проверка сессии упала (сеть) — backoff, выхода нет', async () => {
-      const { service, options, timers } = setup({ checkSession: jest.fn().mockRejectedValue(new TypeError('Failed to fetch')) });
+      const { service, options, timers } = setup({ checkSession: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) });
       service.connect();
       lastSocket().drop(1006);
       await flush();
@@ -300,7 +300,7 @@ describe('createWsService', () => {
 
     it('close во время проверки сессии отменяет и переподключение, и onSessionClosed', async () => {
       let resolveCheck;
-      const checkSession = jest.fn(() => new Promise((resolve) => { resolveCheck = resolve; }));
+      const checkSession = vi.fn(() => new Promise((resolve) => { resolveCheck = resolve; }));
       const { service, options, timers } = setup({ checkSession });
       service.connect();
       lastSocket().drop(1006);
@@ -343,7 +343,7 @@ describe('createWsService', () => {
     });
 
     it('во время проверки сессии (таймера нет) ничего не открывает', () => {
-      const { service } = setup({ checkSession: jest.fn(() => new Promise(() => {})) });
+      const { service } = setup({ checkSession: vi.fn(() => new Promise(() => {})) });
       service.connect();
       lastSocket().drop(4401);
 

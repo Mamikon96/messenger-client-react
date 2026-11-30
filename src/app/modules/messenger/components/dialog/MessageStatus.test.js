@@ -22,7 +22,7 @@ describe('MessageStatus', () => {
   });
 
   it('failed — кнопка «Не отправлено. Повторить» вызывает onRetry', () => {
-    const onRetry = jest.fn();
+    const onRetry = vi.fn();
     render(<MessageStatus status="failed" onRetry={onRetry} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Не отправлено. Повторить' }));

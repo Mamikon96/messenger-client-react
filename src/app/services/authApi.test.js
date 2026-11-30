@@ -29,7 +29,7 @@ const INVALID_USERS = [
 
 describe("authApi", () => {
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setCsrfToken(null);
         setUnauthorizedHandler(null);
     });
@@ -51,7 +51,7 @@ describe("authApi", () => {
         });
 
         it("401 даёт null и не вызывает глобальный хук 401", async () => {
-            const handler = jest.fn();
+            const handler = vi.fn();
             setUnauthorizedHandler(handler);
             fetch.mockResolvedValue(reply(401, { error: "no" }));
 
@@ -187,7 +187,7 @@ describe("authApi", () => {
         });
 
         it("ошибка сервера пробрасывается как ApiError с кодом и не вызывает хук выхода", async () => {
-            const handler = jest.fn();
+            const handler = vi.fn();
             setUnauthorizedHandler(handler);
             fetch.mockResolvedValue(reply(401, { error: { code: "unauthorized", message: "no" } }));
 
@@ -204,7 +204,7 @@ describe("authApi", () => {
             [429, { error: { code: "rate_limited" } }, { "Retry-After": "30" }, { retryAfter: 30 }],
             [500, { error: { code: "internal_error" } }, {}, { code: "internal_error" }],
         ])("%i: ApiError несёт code, details и retryAfter, хук выхода не вызывается", async (status, body, headers, expected) => {
-            const handler = jest.fn();
+            const handler = vi.fn();
             setUnauthorizedHandler(handler);
             fetch.mockResolvedValue(reply(status, body, headers));
 
@@ -213,7 +213,7 @@ describe("authApi", () => {
         });
 
         it("сетевой сбой не вызывает хук выхода", async () => {
-            const handler = jest.fn();
+            const handler = vi.fn();
             setUnauthorizedHandler(handler);
             fetch.mockRejectedValue(new TypeError("Failed to fetch"));
 

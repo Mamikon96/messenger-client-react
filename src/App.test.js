@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
@@ -7,17 +7,15 @@ import App from './App';
 import authReducer, { sessionClosed, userSwitched } from './app/reducers/auth';
 import * as authApi from './app/services/authApi';
 
-jest.mock('./app/services/authApi');
-jest.mock('./app/modules/header/Header', () => () => <div>header</div>);
-const mockMessengerMounts = jest.fn();
-jest.mock('./app/modules/messenger/Messenger', () => {
-  const { useEffect: useMockEffect } = require('react');
-  return function MessengerMock() {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useMockEffect(() => { mockMessengerMounts(); }, []);
+vi.mock('./app/services/authApi');
+vi.mock('./app/modules/header/Header', () => ({ default: () => <div>header</div> }));
+const { mockMessengerMounts } = vi.hoisted(() => ({ mockMessengerMounts: vi.fn() }));
+vi.mock('./app/modules/messenger/Messenger', () => ({
+  default: function MessengerMock() {
+    useEffect(() => { mockMessengerMounts(); }, []);
     return <div>messenger</div>;
-  };
-});
+  },
+}));
 
 const user = { id: '1', login: 'ann', firstName: 'Ann', lastName: '', name: 'Ann', avatarUrl: '' };
 
@@ -36,7 +34,7 @@ const renderApp = (wrapper = ({ children }) => children) => {
 
 describe('App: смена пользователя', () => {
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('userSwitched перемонтирует Messenger (загрузка чатов и сокет — заново для нового пользователя)', async () => {
@@ -55,7 +53,7 @@ describe('App: смена пользователя', () => {
 
 describe('App: гейт входа', () => {
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('loading: пока идёт проверка сессии — «Загрузка…»', () => {

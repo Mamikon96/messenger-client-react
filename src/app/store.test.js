@@ -12,7 +12,7 @@ import { outboxEnqueued, selectChatOutbox } from './reducers/outbox';
 import { checkSession, logout, sessionClosed, userSwitched } from './reducers/auth';
 import { realtimeStatusChanged, selectRealtimeStatus } from './reducers/realtime';
 
-jest.mock('./services/chatsApi');
+vi.mock('./services/chatsApi');
 
 // Ответ GET /api/chats/:id/messages: { messages, hasMore } (docs/client-integration.md, §3.9); hasMore задаёт сервер.
 const withHasMore = (messages, hasMore = false) => ({ messages, hasMore });
@@ -123,7 +123,7 @@ describe('rootReducer: запоздавшие ответы fetchChats после
   };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('ошибка запроса после sessionClosed не переводит сброшенный store в failed', async () => {
@@ -164,7 +164,7 @@ describe('rootReducer: запоздавший ответ createDirectChat пос
   };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it.each([
@@ -195,7 +195,7 @@ describe('rootReducer: запоздавший ответ createGroupChat пос�
   const dto = { id: 'g1', type: 'group', title: 'Team', lastSeq: 0, members: [{ userId: '1', name: 'Ann', avatarUrl: '', role: 'owner' }] };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it.each([
@@ -235,7 +235,7 @@ describe('rootReducer: запоздавший ответ истории посл
   };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('loadChatHistory: ответ после выхода ничего не записывает', async () => {
@@ -279,7 +279,7 @@ describe('rootReducer: выход во время отправки сообще�
   };
   const advance = async (ms) => {
     await flush();
-    jest.advanceTimersByTime(ms);
+    vi.advanceTimersByTime(ms);
     await flush();
   };
   const serverDto = { chatId: 's1', seq: 3, senderId: 'u1', clientId: 'k1', body: 'привет', createdAt: '2026-10-17T10:00:00.000Z' };
@@ -292,14 +292,14 @@ describe('rootReducer: выход во время отправки сообще�
   const send = (store) => store.dispatch(sendMessage({ chatId: 's1', senderId: 'u1', body: 'привет' }));
 
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.spyOn(Math, 'random').mockReturnValue(0);
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
     chatsApi.postMessage.mockReset();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('ответ сервера после выхода не возвращает сообщение в store', async () => {

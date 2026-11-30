@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { useUserSearch } from "./useUserSearch";
 import { searchUsers } from "../../services/usersApi";
 
-jest.mock("../../services/usersApi");
+vi.mock("../../services/usersApi");
 
 const bob = { id: "u2", name: "Bob", avatarUrl: "" };
 
@@ -18,17 +18,17 @@ const deferred = () => {
 };
 
 const type = (result, value) => act(() => result.current.setQuery(value));
-const advance = (ms) => act(() => jest.advanceTimersByTime(ms));
+const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
 const flush = () => act(() => Promise.resolve());
 
 beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     searchUsers.mockResolvedValue([bob]);
 });
 
 afterEach(() => {
-    jest.useRealTimers();
-    jest.resetAllMocks();
+    vi.useRealTimers();
+    vi.resetAllMocks();
 });
 
 test("начальное состояние: пустой запрос, статус idle, результатов нет", () => {

@@ -10,7 +10,7 @@ const reply = (status, body) => ({
 
 describe("usersApi", () => {
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setUnauthorizedHandler(null);
     });
 
@@ -58,7 +58,7 @@ describe("usersApi", () => {
 
 describe("usersApi: проверка формы ответа", () => {
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setUnauthorizedHandler(null);
     });
 

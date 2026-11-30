@@ -13,7 +13,7 @@ const EMPTY_CHAT = { id: "c1", type: "group", title: "Team", lastSeq: 0, members
 
 describe("chatsApi", () => {
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setUnauthorizedHandler(null);
     });
 
@@ -42,7 +42,7 @@ describe("chatsApi", () => {
     });
 
     it("401 unauthorized вызывает хук закрытой сессии и пробрасывает ApiError", async () => {
-        const handler = jest.fn();
+        const handler = vi.fn();
         setUnauthorizedHandler(handler);
         fetch.mockResolvedValue(reply(401, { error: { code: "unauthorized", message: "no" } }));
 
@@ -61,7 +61,7 @@ describe("chatsApi", () => {
 
 describe("chatsApi: открытие чата", () => {
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setUnauthorizedHandler(null);
     });
 
@@ -254,7 +254,7 @@ describe("chatsApi: проверка формы ответа", () => {
     const directItem = { id: "d1", type: "direct", title: null, lastSeq: 0, lastMessage: null, unreadCount: 0, peer: { id: "u2", name: "Bob", avatarUrl: "" } };
 
     beforeEach(() => {
-        global.fetch = jest.fn();
+        global.fetch = vi.fn();
         setUnauthorizedHandler(null);
     });
 

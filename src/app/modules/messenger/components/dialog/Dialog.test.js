@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import Dialog from './Dialog';
+import * as chatsApi from '../../../../services/chatsApi';
 import { rootReducer } from '../../../../store';
 import { ApiError } from '../../../../services/apiClient';
 import { checkSession } from '../../../../reducers/auth';
@@ -11,10 +12,8 @@ import { chatReceived, fetchChats, selectChatById, selectChats } from '../../../
 import { chatRemoved, messageAdded } from '../../../../reducers/messageEvents';
 import { selectChatMessages, sendMessage } from '../../../../reducers/messages';
 
-jest.mock('../../../../services/authApi');
-jest.mock('../../../../services/chatsApi');
-
-const chatsApi = require('../../../../services/chatsApi');
+vi.mock('../../../../services/authApi');
+vi.mock('../../../../services/chatsApi');
 
 // Ответ GET /api/chats/:id/messages: { messages, hasMore } (docs/client-integration.md, §3.9); hasMore задаёт сервер.
 const withHasMore = (messages, hasMore = false) => ({ messages, hasMore });
@@ -240,7 +239,7 @@ describe('Dialog: история серверного чата', () => {
   };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('при выборе чата грузит его; пока идёт загрузка — «Загрузка сообщений…», затем сообщения и заголовок', async () => {
@@ -454,7 +453,7 @@ describe('Dialog: отправка в серверном чате (FE-40)', () =
   };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('сообщение сразу видно с иконкой «Отправляется», после ответа сервера — «Отправлено»', async () => {
@@ -612,7 +611,7 @@ describe('Dialog: подкачка старых сообщений и прокр
   });
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     for (const key of ['scrollHeight', 'clientHeight']) {
       if (descriptors[key]) Object.defineProperty(HTMLElement.prototype, key, descriptors[key]);
       else delete HTMLElement.prototype[key];
@@ -835,11 +834,11 @@ describe('Dialog: отметка о прочтении (FE-43)', () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
   };
   const unread = (store) => selectChatById(store.getState(), 'g1').unreadCount;
-  const settle = () => act(() => { jest.advanceTimersByTime(1000); });
+  const settle = () => act(() => { vi.advanceTimersByTime(1000); });
 
   // jsdom не считает раскладку: высота ленты — 100px на сообщение, окно — 200px.
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     setVisibility('visible');
     descriptors.scrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
     descriptors.clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
@@ -858,8 +857,8 @@ describe('Dialog: отметка о прочтении (FE-43)', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    jest.resetAllMocks();
+    vi.useRealTimers();
+    vi.resetAllMocks();
     delete document.visibilityState;
     for (const key of ['scrollHeight', 'clientHeight']) {
       if (descriptors[key]) Object.defineProperty(HTMLElement.prototype, key, descriptors[key]);
@@ -1010,7 +1009,7 @@ describe('Dialog: статус «прочитано» (FE-113)', () => {
   };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('seq <= readSeq чата — две галки «Прочитано», остальные — «Отправлено»', async () => {
@@ -1061,7 +1060,7 @@ describe('Dialog: кнопка «Пригласить» в шапке (FE-108)',
   };
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('owner группы видит кнопку', () => {

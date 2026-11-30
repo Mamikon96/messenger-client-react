@@ -35,7 +35,7 @@ describe("Dialog", () => {
     });
 
     test("Esc закрывает окно и возвращает фокус на кнопку-источник", async () => {
-        const onClose = jest.fn();
+        const onClose = vi.fn();
         render(<Host onClose={onClose} />);
         const source = screen.getByRole("button", { name: "Открыть" });
         await userEvent.click(source);
@@ -48,7 +48,7 @@ describe("Dialog", () => {
     });
 
     test("кнопка «Закрыть» закрывает окно", async () => {
-        const onClose = jest.fn();
+        const onClose = vi.fn();
         render(<Host onClose={onClose} />);
         await userEvent.click(screen.getByRole("button", { name: "Открыть" }));
 
@@ -85,7 +85,7 @@ describe("Dialog", () => {
     });
 
     test("уход из окна браузера (blur без смены activeElement) не уводит фокус из поля", () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         try {
             render(<Host />);
             fireEvent.click(screen.getByRole("button", { name: "Открыть" }));
@@ -93,11 +93,11 @@ describe("Dialog", () => {
             expect(input).toHaveFocus();
 
             fireEvent.focusOut(input, { relatedTarget: null });
-            act(() => { jest.runAllTimers(); });
+            act(() => { vi.runAllTimers(); });
 
             expect(input).toHaveFocus();
         } finally {
-            jest.useRealTimers();
+            vi.useRealTimers();
         }
     });
 

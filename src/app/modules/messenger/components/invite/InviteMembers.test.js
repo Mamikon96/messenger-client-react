@@ -10,8 +10,8 @@ import { ApiError } from "../../../../services/apiClient";
 import * as chatsApi from "../../../../services/chatsApi";
 import * as usersApi from "../../../../services/usersApi";
 
-jest.mock("../../../../services/chatsApi");
-jest.mock("../../../../services/usersApi");
+vi.mock("../../../../services/chatsApi");
+vi.mock("../../../../services/usersApi");
 
 const me = { id: "u1", login: "ann", firstName: "Ann", lastName: "", name: "Ann", avatarUrl: "" };
 const bob = { id: "u2", name: "Боб Собеседник", avatarUrl: "" };
@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
 });
 
 describe("InviteMembers", () => {

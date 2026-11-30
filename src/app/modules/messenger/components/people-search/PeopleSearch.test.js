@@ -6,9 +6,9 @@ const bob = { id: "u2", name: "Bob Tester", avatarUrl: "" };
 const carol = { id: "u3", name: "Carol", avatarUrl: "" };
 
 const renderSearch = (props = {}) => {
-    const onQueryChange = jest.fn();
-    const onWrite = jest.fn();
-    const getAction = jest.fn((user) => ({
+    const onQueryChange = vi.fn();
+    const onWrite = vi.fn();
+    const getAction = vi.fn((user) => ({
         label: `Написать ${user.name}`,
         icon: <span>+</span>,
         disabled: false,
@@ -105,7 +105,7 @@ test("клик по действию строки вызывает onClick им�
 });
 
 test("строка с busy из getAction: aria-busy и aria-disabled, кнопка остаётся доступной для фокуса, клик не вызывает onClick", () => {
-    const onClick = jest.fn();
+    const onClick = vi.fn();
     const getAction = (user) => ({ label: `Написать ${user.name}`, icon: null, disabled: false, busy: user.id === "u2", onClick });
     renderSearch({ query: "Bo", status: "succeeded", results: [bob, carol], getAction });
 

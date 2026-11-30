@@ -13,8 +13,8 @@ import reducer, { nudgeRealtime, reconcileRealtime, pauseRealtime, realtimeStatu
 import { createWsService } from '../services/wsService';
 import * as chatsApi from '../services/chatsApi';
 
-jest.mock('../services/wsService', () => ({ createWsService: jest.fn() }));
-jest.mock('../services/chatsApi');
+vi.mock('../services/wsService', () => ({ createWsService: vi.fn() }));
+vi.mock('../services/chatsApi');
 
 // Ответ GET /api/chats/:id/messages: { messages, hasMore } (docs/client-integration.md, §3.9); hasMore задаёт сервер.
 const withHasMore = (messages, hasMore = false) => ({ messages, hasMore });
@@ -67,7 +67,7 @@ const setup = ({ withChat = true } = {}) => {
 beforeEach(() => {
   createWsService.mockImplementation((opts) => {
     options = opts;
-    service = { connect: jest.fn(), close: jest.fn(), retryNow: jest.fn() };
+    service = { connect: vi.fn(), close: vi.fn(), retryNow: vi.fn() };
     return service;
   });
 });

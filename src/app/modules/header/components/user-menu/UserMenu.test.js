@@ -10,8 +10,8 @@ import { startRealtime } from '../../../../reducers/realtime';
 import { createWsService } from '../../../../services/wsService';
 import * as authApi from '../../../../services/authApi';
 
-jest.mock('../../../../services/authApi');
-jest.mock('../../../../services/wsService', () => ({ createWsService: jest.fn() }));
+vi.mock('../../../../services/authApi');
+vi.mock('../../../../services/wsService', () => ({ createWsService: vi.fn() }));
 
 const user = { id: '1', login: 'ann', firstName: 'Ann', lastName: '', name: 'Ann', avatarUrl: 'http://a/b.png' };
 
@@ -41,7 +41,7 @@ describe('меню пользователя', () => {
   });
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('кнопка: имя пользователя, без aria-haspopup, aria-expanded и aria-controls', async () => {
@@ -202,7 +202,7 @@ describe('меню пользователя', () => {
     beforeEach(() => {
       createWsService.mockImplementation((options) => {
         wsOptions = options;
-        socket = { connect: jest.fn(), close: jest.fn() };
+        socket = { connect: vi.fn(), close: vi.fn() };
         return socket;
       });
     });

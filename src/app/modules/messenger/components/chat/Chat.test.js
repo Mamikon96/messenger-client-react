@@ -7,12 +7,12 @@ import { fetchChats } from "../../../../reducers/chats";
 import { chatSelected } from "../../../../reducers/activeChatId";
 import * as chatsApi from "../../../../services/chatsApi";
 
-jest.mock("../../../../services/chatsApi");
+vi.mock("../../../../services/chatsApi");
 
 const message = { chatId: "d1", seq: 12, senderId: "u2", clientId: "k1", body: "привет", createdAt: "2026-10-15T10:00:00.000Z" };
 const direct = { id: "d1", type: "direct", title: null, lastSeq: 12, lastMessage: message, unreadCount: 3, peer: { id: "u2", name: "Bob Marley", avatarUrl: "" } };
 
-const renderChat = async (onClick = jest.fn()) => {
+const renderChat = async (onClick = vi.fn()) => {
     chatsApi.fetchChats.mockResolvedValue([direct]);
     const store = configureStore({ reducer: rootReducer });
     await act(() => store.dispatch(fetchChats()));
@@ -26,14 +26,14 @@ const renderChat = async (onClick = jest.fn()) => {
 };
 
 afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
 });
 
 describe("Chat: карточка чата", () => {
     test("карточка — кнопка с именем, последним сообщением и числом непрочитанных", async () => {
         await renderChat();
 
-        const card = screen.getByRole("button", { name: "Bob Marley привет 3 непрочитанных" });
+        const card = screen.getByRole("button", { name: /^Bob Marley\s*привет\s*3 непрочитанных$/ });
         expect(card).toHaveTextContent("привет");
         expect(card).toHaveTextContent("3");
     });

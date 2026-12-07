@@ -13,7 +13,7 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: background-color var(--duration-fast) var(--easing);
+    transition: background-color var(--duration-fast) var(--easing-out);
 }
 
 .chat:hover {

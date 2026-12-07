@@ -11,12 +11,12 @@
     font-family: inherit;
     font-size: var(--font-size-md);
     font-weight: 500;
-    line-height: var(--line-height);
+    line-height: var(--line-height-text);
     cursor: pointer;
     text-decoration: none;
-    transition: background-color var(--duration-fast) var(--easing),
-        filter var(--duration-fast) var(--easing),
-        transform var(--duration-fast) var(--easing);
+    transition: background-color var(--duration-fast) var(--easing-out),
+        filter var(--duration-fast) var(--easing-out),
+        transform var(--duration-fast) var(--easing-out);
 }
 
 .button:focus-visible {
@@ -35,8 +35,8 @@
 }
 
 .button._primary {
-    background-color: var(--color-accent);
-    color: var(--color-accent-contrast);
+    background-color: var(--color-accent-strong);
+    color: var(--color-accent-strong-contrast);
 }
 
 .button._primary:hover:not(:disabled):not([aria-disabled="true"]) {

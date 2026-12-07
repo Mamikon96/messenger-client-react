@@ -53,7 +53,7 @@
   font-family: inherit;
   font-size: var(--font-size-md);
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing);
+  transition: background-color var(--duration-fast) var(--easing-out), color var(--duration-fast) var(--easing-out);
 }
 
 .login__mode:focus-visible {

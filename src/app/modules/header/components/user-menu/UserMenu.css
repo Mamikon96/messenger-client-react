@@ -15,7 +15,7 @@
     font-family: inherit;
     font-size: var(--font-size-md);
     cursor: pointer;
-    transition: background-color var(--duration-fast) var(--easing);
+    transition: background-color var(--duration-fast) var(--easing-out);
 }
 
 .user-menu__trigger:hover {

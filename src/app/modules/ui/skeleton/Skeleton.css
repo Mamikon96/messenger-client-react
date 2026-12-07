@@ -5,7 +5,7 @@
     height: var(--space-4);
     border-radius: var(--radius-sm);
     background-color: var(--color-border);
-    animation: skeleton-pulse calc(var(--duration-normal) * 6) var(--easing) infinite alternate;
+    animation: skeleton-pulse calc(var(--duration-normal) * 6) var(--easing-out) infinite alternate;
 }
 
 .skeleton._circle {

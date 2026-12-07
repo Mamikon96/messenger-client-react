@@ -9,8 +9,8 @@ export function getInitials(name) {
 
 // Фон инициалов — осознанное исключение из токенов: оттенок выводится из id (или имени), один человек всегда одного цвета.
 // Насыщенность и светлость фиксированы, чтобы белый текст держал контраст AA при любом оттенке.
-const SATURATION = 45;
-const LIGHTNESS = 36;
+export const SATURATION = 45;
+export const LIGHTNESS = 32;
 
 function colorFor(seed) {
     let hash = 0;

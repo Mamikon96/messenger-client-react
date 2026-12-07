@@ -1,16 +1,15 @@
 import { apiRequest, setCsrfToken, ApiError } from "./apiClient";
-
-const isNonEmptyString = (value) => typeof value === "string" && value !== "";
+import { isNonEmptyString, isObject, isString } from "./responseShape";
 
 // Сырой user ответа → клиентская модель SessionUser (docs/client-integration.md §2.3 и §4, SessionUser).
 // Обязательны все шесть полей; lastName и avatarUrl могут быть "". Лишние поля сервера отбрасываются. Некорректный user — null.
 function toSessionUser(raw) {
-    if (typeof raw !== "object" || raw === null) {
+    if (!isObject(raw)) {
         return null;
     }
     const { id, login, firstName, lastName, name, avatarUrl } = raw;
     const valid =
-        [id, login, firstName, name].every(isNonEmptyString) && [lastName, avatarUrl].every((value) => typeof value === "string");
+        [id, login, firstName, name].every(isNonEmptyString) && [lastName, avatarUrl].every(isString);
     return valid ? { id, login, firstName, lastName, name, avatarUrl } : null;
 }
 

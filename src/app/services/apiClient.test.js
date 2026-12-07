@@ -4,6 +4,7 @@ import {
     setUnauthorizedHandler,
     setCsrfRecoveryHandler,
     ApiError,
+    toRejectCode,
 } from "./apiClient";
 
 const reply = (status, body, headers = {}) => ({
@@ -432,5 +433,20 @@ describe("apiClient: восстановление после 403 csrf_invalid", 
 
         await expect(apiRequest("/api/x", { method: "POST" })).rejects.toMatchObject({ status: 403, code: "csrf_invalid" });
         expect(fetch).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("toRejectCode", () => {
+    const map = { 404: "not_found", 400: "invalid" };
+
+    it("ApiError со статусом из карты — код из карты", () => {
+        expect(toRejectCode(new ApiError(404, null), map)).toBe("not_found");
+        expect(toRejectCode(new ApiError(400, null), map)).toBe("invalid");
+    });
+
+    it("статус не из карты, не ApiError или пустая карта — failed", () => {
+        expect(toRejectCode(new ApiError(500, null), map)).toBe("failed");
+        expect(toRejectCode(new Error("x"), map)).toBe("failed");
+        expect(toRejectCode(new ApiError(404, null), {})).toBe("failed");
     });
 });

@@ -1,6 +1,6 @@
 import { createAsyncThunk, createEntityAdapter, createSlice } from '@reduxjs/toolkit'
 import { deleteChatMember, fetchChat, fetchChats as fetchChatsRequest, patchChat, postChatMember, postDirectChat, postGroupChat, postRead } from '../services/chatsApi'
-import { ApiError } from '../services/apiClient'
+import { ApiError, toRejectCode } from '../services/apiClient'
 import { selectAuthUserId } from './auth'
 import { chatRemoved, messageAdded } from './messageEvents'
 import { fetchOlderMessages, loadChatHistory } from './chatHistory'
@@ -21,6 +21,9 @@ export const fetchChats = createAsyncThunk(
     }
 )
 
+// Код отказа открытия direct-чата по статусу ответа: 404 — пользователь недоступен.
+const DIRECT_ERRORS = { 404: 'not_found' }
+
 // Открыть direct-чат с пользователем (POST /api/chats: 201 — создан, 200 — уже был). Ошибка отклоняет thunk кодом:
 // 'not_found' — пользователь недоступен (404), 'failed' — прочее, 'stale' — store сбросили, пока шёл запрос. Слайсы activeChatId и users подписаны на fulfilled.
 export const createDirectChat = createAsyncThunk(
@@ -34,10 +37,13 @@ export const createDirectChat = createAsyncThunk(
             return { chat: toChatFromDto(dto, selectAuthUserId(getState())), members: dto.members }
         } catch (error) {
             if (getState().chats.createRequestId !== requestId) return rejectWithValue('stale')
-            return rejectWithValue(error instanceof ApiError && error.status === 404 ? 'not_found' : 'failed')
+            return rejectWithValue(toRejectCode(error, DIRECT_ERRORS))
         }
     }
 )
+
+// Код отказа создания группы по статусу ответа: 400 — сервер отверг название.
+const GROUP_ERRORS = { 400: 'invalid' }
 
 // Создать группу с названием (POST /api/chats: 201). Пока запрос идёт, повторный запуск отменяется (condition). Ошибка отклоняет thunk кодом:
 // 'invalid' — сервер отверг название (400), 'failed' — прочее, 'stale' — store сбросили, пока шёл запрос. Слайсы activeChatId и users подписаны на fulfilled.
@@ -50,7 +56,7 @@ export const createGroupChat = createAsyncThunk(
             return { chat: toChatFromDto(dto, selectAuthUserId(getState())), members: dto.members }
         } catch (error) {
             if (getState().chats.groupRequestId !== requestId) return rejectWithValue('stale')
-            return rejectWithValue(error instanceof ApiError && error.status === 400 ? 'invalid' : 'failed')
+            return rejectWithValue(toRejectCode(error, GROUP_ERRORS))
         }
     },
     { condition: (_, { getState }) => getState().chats.groupRequestId === null }
@@ -82,7 +88,7 @@ export const addChatMember = createAsyncThunk(
             return { chatId, members }
         } catch (error) {
             if (getState().chats.inviteRequestId !== requestId) return rejectWithValue('stale')
-            return rejectWithValue((error instanceof ApiError && INVITE_ERRORS[error.status]) || 'failed')
+            return rejectWithValue(toRejectCode(error, INVITE_ERRORS))
         }
     },
     { condition: (_, { getState }) => getState().chats.inviteRequestId === null }
@@ -102,7 +108,7 @@ export const renameChat = createAsyncThunk(
             return { chatId, title: dto.title }
         } catch (error) {
             if (getState().chats.manageRequestId !== requestId) return rejectWithValue('stale')
-            return rejectWithValue((error instanceof ApiError && RENAME_ERRORS[error.status]) || 'failed')
+            return rejectWithValue(toRejectCode(error, RENAME_ERRORS))
         }
     },
     { condition: (_, { getState }) => getState().chats.manageRequestId === null }
@@ -121,7 +127,7 @@ export const removeChatMember = createAsyncThunk(
             await deleteChatMember(chatId, userId, { signal })
         } catch (error) {
             if (getState().chats.manageRequestId !== requestId) return rejectWithValue('stale')
-            return rejectWithValue((error instanceof ApiError && REMOVE_ERRORS[error.status]) || 'failed')
+            return rejectWithValue(toRejectCode(error, REMOVE_ERRORS))
         }
         if (getState().chats.manageRequestId !== requestId) return rejectWithValue('stale')
         const isMe = userId === selectAuthUserId(getState())
@@ -142,12 +148,18 @@ export const markChatRead = createAsyncThunk(
 // ChatListItemDto → элемент списка: peer (только у direct) заменяется на peerId.
 export const toChat = ({ peer, ...chat }) => (peer ? { ...chat, peerId: peer.id } : chat)
 
+// Участники ChatDto → состав чата в слайсе chats: только { userId, role }.
+export const toMemberRefs = (members) => members.map(({ userId, role }) => ({ userId, role }))
+
+// Участники ChatDto → пользователи для слайса users: { id, name, avatarUrl }.
+export const toMemberUsers = (members) => members.map(({ userId, name, avatarUrl }) => ({ id: userId, name, avatarUrl }))
+
 // ChatDto (GET /api/chats/{id}, chat.created) → элемент списка: lastMessage и непрочитанных у только что полученного чата нет.
 // У direct peerId — второй участник (в чате с собой — я сам).
 export const toChatFromDto = ({ id, type, title, lastSeq, members }, meId) => {
     const chat = {
         id, type, title, lastSeq, lastMessage: null, unreadCount: 0,
-        members: members.map(({ userId, role }) => ({ userId, role })),
+        members: toMemberRefs(members),
     }
     if (type !== 'direct') return chat
     return { ...chat, peerId: members.find(({ userId }) => userId !== meId)?.userId ?? meId }
@@ -194,7 +206,7 @@ export const chatsSlice = createSlice({
             const chat = state.entities[chatId]
             if (!chat) return
             if (title !== undefined) chat.title = title
-            if (members) chat.members = members.map(({ userId, role }) => ({ userId, role }))
+            if (members) chat.members = toMemberRefs(members)
         },
     },
     extraReducers: (builder) => {
@@ -259,7 +271,7 @@ export const chatsSlice = createSlice({
                 state.inviteRequestId = null
                 state.invitingUserId = null
                 const chat = state.entities[payload.chatId]
-                if (chat && payload.members) chat.members = payload.members.map(({ userId, role }) => ({ userId, role }))
+                if (chat && payload.members) chat.members = toMemberRefs(payload.members)
             })
             .addCase(addChatMember.rejected, (state, action) => {
                 if (action.meta.requestId !== state.inviteRequestId) return
@@ -312,7 +324,7 @@ export const chatsSlice = createSlice({
                 const { chat: dto, hasMore } = action.payload
                 chat.title = dto.title
                 chat.lastSeq = Math.max(chat.lastSeq, dto.lastSeq)
-                chat.members = dto.members.map(({ userId, role }) => ({ userId, role }))
+                chat.members = toMemberRefs(dto.members)
                 chat.history = { ...chat.history, status: 'succeeded', requestId: null, hasMore }
             })
             .addCase(loadChatHistory.rejected, (state, action) => {
@@ -379,25 +391,25 @@ export const selectManagingTarget = (state) => state.chats.managingTarget
 // Я — участник группы (любая роль): false, пока состав не загружен, у direct и неизвестного чата.
 export const selectIsGroupMember = (state, chatId) => {
     const meId = selectAuthUserId(state)
-    const chat = state.chats.entities[chatId]
+    const chat = selectChatById(state, chatId)
     return Boolean(meId) && chat?.type === 'group' && Boolean(chat.members?.some(({ userId }) => userId === meId))
 }
 
 // Я — owner чата: false, пока состав не загружен, у direct и неизвестного чата.
 export const selectIsChatOwner = (state, chatId) => {
     const meId = selectAuthUserId(state)
-    return Boolean(meId) && Boolean(state.chats.entities[chatId]?.members?.some(({ userId, role }) => userId === meId && role === 'owner'))
+    return Boolean(meId) && Boolean(selectChatById(state, chatId)?.members?.some(({ userId, role }) => userId === meId && role === 'owner'))
 }
 
 // Состояние загрузки истории чата или undefined, пока чат не открывали.
-export const selectChatHistory = (state, chatId) => state.chats.entities[chatId]?.history
+export const selectChatHistory = (state, chatId) => selectChatById(state, chatId)?.history
 
 // Seq последнего своего сообщения, прочитанного собеседником (поле readSeq чата), или undefined, пока бэкенд его не присылает (FE-160).
-export const selectChatReadSeq = (state, chatId) => state.chats.entities[chatId]?.readSeq
+export const selectChatReadSeq = (state, chatId) => selectChatById(state, chatId)?.readSeq
 
 // Отображаемое имя чата: у группы — title, у direct — имя собеседника из users; нет данных — пустая строка.
 export const selectChatName = (state, chatId) => {
-    const chat = state.chats.entities[chatId]
+    const chat = selectChatById(state, chatId)
     if (!chat) return ''
     if (chat.peerId) return state.users.entities[chat.peerId]?.name ?? ''
     return chat.title ?? ''
@@ -405,7 +417,7 @@ export const selectChatName = (state, chatId) => {
 
 // Число участников группы или null: у direct, неизвестного чата и пока состав не загружен (members нет).
 export const selectChatMembersCount = (state, chatId) => {
-    const chat = state.chats.entities[chatId]
+    const chat = selectChatById(state, chatId)
     if (!chat || chat.type !== 'group' || !chat.members) return null
     return chat.members.length
 }

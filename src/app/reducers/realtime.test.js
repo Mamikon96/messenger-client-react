@@ -460,12 +460,14 @@ describe('chat.*', () => {
   it('chat.updated и chat.created: элементы members, не являющиеся объектами, отбрасываются', async () => {
     setup();
 
-    await receive({ type: 'chat.updated', payload: { chatId: 'c1', members: [null, 'x', { userId: 'u3', name: 'Cat', avatarUrl: '', role: 'owner' }] } });
-    await receive({ type: 'chat.created', payload: { ...chatDto('c9', 0), members: [null, 7, ...chatDto().members] } });
+    await receive({ type: 'chat.updated', payload: { chatId: 'c1', members: [null, 'x', [], { userId: 'u3', name: 'Cat', avatarUrl: '', role: 'owner' }] } });
+    await receive({ type: 'chat.created', payload: { ...chatDto('c9', 0), members: [null, 7, [], ...chatDto().members] } });
 
     const state = store.getState();
     expect(selectChatById(state, 'c1').members).toEqual([{ userId: 'u3', role: 'owner' }]);
     expect(selectChatById(state, 'c9').members).toEqual([{ userId: 'me', role: 'owner' }, { userId: 'u2', role: 'member' }]);
+    expect(Object.keys(state.users.entities)).not.toContain('undefined');
+    expect(selectChatById(state, 'c1').members).not.toContainEqual({ userId: undefined, role: undefined });
   });
 
   it.each([

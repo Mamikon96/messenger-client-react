@@ -70,3 +70,4 @@
 - **FE-177 (P1)** Эпик: рефакторинг (DRY, примитивы, хуки) и миграция на Vite/Vitest, React 19, ESLint 10, TS; подзадачи FE-178…FE-192. Подробности: `.ai/memory/backlog/FE-177.md`
 - **FE-193 (P3)** Упоминания «React 18» и «CRA» в `CLAUDE.md`, агентах и `decisions/*.md` устарели. Подробности: `.ai/memory/backlog/FE-193.md`
 - **FE-194 (P3)** Ошибка «Не удалось выйти» после смены пользователя в другой вкладке (UC-SESSION-09, `auth.js`/`apiClient.js`). Подробности: `.ai/memory/backlog/FE-194.md`
+- **FE-195 (P2)** Конфиги вне `src/` (`eslint.config.js`, `vite.config.mjs`) — в списки кода для штампа приёмки и проверок памяти. Подробности: `.ai/memory/backlog/FE-195.md`

@@ -3,7 +3,7 @@
 Источник: скилл `react-patterns` и `decisions.md`. Пересмотреть, когда меняется архитектура или список решений.
 
 ## Слои и зависимости
-Направление импортов: `modules/*` (UI) → `reducers/*` (слайсы, thunks, селекторы) → `services/*` → сеть. Обратные импорты запрещены: `services/` и `reducers/` не импортируют из `modules/`; `store.js` импортирует слайсы, слайсы не импортируют `store.js`. Импорты между слоями и `fetch` вне `services/` проверяет ESLint (`overrides` в `package.json`, тест `scripts/eslint-rules.test.js`, FE-D25).
+Направление импортов: `modules/*` (UI) → `reducers/*` (слайсы, thunks, селекторы) → `services/*` → сеть. Обратные импорты запрещены: `services/` и `reducers/` не импортируют из `modules/`; `store.js` импортирует слайсы, слайсы не импортируют `store.js`. Импорты между слоями и `fetch` вне `services/` проверяет ESLint (`eslint.config.js`, тест `scripts/eslint-rules.test.js`, FE-D25).
 - `src/app/services/` — единственное место HTTP и преобразования ответов в клиентскую модель (`apiClient.js`, `authApi.js`). Компоненты не вызывают `fetch` напрямую.
 - `src/app/reducers/` — состояние и переходы. Побочные эффекты — только в thunks (`createAsyncThunk`), редьюсеры чистые.
 - `src/app/modules/<module>/` — UI. Вложенные части лежат в `components/<name>/` и импортируются только своим модулем.

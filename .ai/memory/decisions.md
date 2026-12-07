@@ -102,6 +102,7 @@
 | FE-D59 | Сборка и unit-тесты: Vite + Vitest вместо CRA (2026-11-30) | действует | `decisions/tooling-checks.md` |
 | FE-D60 | TypeScript: отдельной фазой в конце эпика FE-177 (2026-11-30) | действует | `decisions/tooling-checks.md` |
 | FE-D61 | React Compiler: пока только правила линтера (2026-11-30) | действует | `decisions/tooling-checks.md` |
+| FE-D62 | ESLint 9.x, подъём до 10 отдельной задачей (2026-12-07) | действует | `decisions/tooling-checks.md` |
 
 ## Состояние, структура кода, роутинг
 | ID | Название | Статус | Файл |

@@ -11,15 +11,21 @@ const THEMED = [
     "--color-text", "--color-text-muted", "--color-border",
     "--color-accent", "--color-accent-contrast",
     "--color-danger", "--color-danger-contrast", "--color-success", "--color-own-message",
-    "--shadow-sm", "--shadow-md",
+    "--color-surface-3", "--color-chat-bg", "--color-border-input",
+    "--color-accent-strong", "--color-accent-soft", "--color-accent-strong-contrast",
+    "--color-own-message-text", "--color-own-message-meta", "--color-other-message", "--color-danger-soft",
+    "--shadow-xs", "--shadow-sm", "--shadow-md", "--shadow-lg",
 ];
+// Токены, значение которых намеренно одинаково в обеих темах.
+const SAME_IN_THEMES = ["--color-own-message-text", "--color-accent-strong-contrast"];
 // Общие токены: одинаковы в обеих темах.
 const SHARED = [
-    "--font-family", "--font-size-sm", "--font-size-md", "--font-size-lg", "--font-size-xl", "--line-height",
+    "--font-family", "--font-size-xs", "--font-size-sm", "--font-size-md", "--font-size-lg", "--font-size-xl-2", "--font-size-xl",
+    "--line-height-text", "--line-height-tight", "--font-weight-medium", "--font-weight-semibold",
     "--control-height-md", "--control-height-lg", "--size-card-sm",
     "--space-1", "--space-2", "--space-3", "--space-4", "--space-6", "--space-8",
-    "--radius-sm", "--radius-md", "--radius-lg", "--radius-full",
-    "--duration-fast", "--duration-normal", "--easing",
+    "--radius-sm", "--radius-md", "--radius-lg", "--radius-xl", "--radius-bubble", "--radius-bubble-tail", "--radius-full",
+    "--duration-fast", "--duration-normal", "--duration-slow", "--easing-out", "--easing-in",
 ];
 
 // Тело первого блока с данным селектором.
@@ -51,7 +57,7 @@ function contrast(a, b) {
     return (hi + 0.05) / (lo + 0.05);
 }
 
-const COLOR_TOKENS = THEMED.filter((name) => name.startsWith("--color-"));
+const COLOR_TOKENS = THEMED.filter((name) => name.startsWith("--color-") && !SAME_IN_THEMES.includes(name));
 // Пары «текст на фоне», которые обязаны держать AA (4.5:1) в обеих темах.
 const AA_PAIRS = [
     ["--color-text", "--color-bg"], ["--color-text", "--color-surface"],
@@ -63,7 +69,25 @@ const AA_PAIRS = [
     ["--color-danger-contrast", "--color-danger"],
     ["--color-danger", "--color-bg"], ["--color-danger", "--color-surface"],
     ["--color-success", "--color-bg"], ["--color-success", "--color-surface"],
+    ["--color-accent-strong-contrast", "--color-accent-strong"],
+    ["--color-own-message-text", "--color-accent-strong"], ["--color-own-message-meta", "--color-accent-strong"],
+    ["--color-text", "--color-other-message"], ["--color-text-muted", "--color-other-message"],
+    ["--color-text", "--color-surface-3"], ["--color-text-muted", "--color-surface-3"],
+    ["--color-text", "--color-chat-bg"], ["--color-text-muted", "--color-chat-bg"],
+    ["--color-danger", "--color-danger-soft"],
 ];
+// Границы полей ввода — небуквенные элементы интерфейса: не менее 3:1 (WCAG 1.4.11).
+const BORDER_INPUT_BACKGROUNDS = ["--color-bg", "--color-surface", "--color-surface-2"];
+const EXPECTED = {
+    "--font-size-xs": "12px", "--font-size-sm": "13px", "--font-size-md": "15px", "--font-size-lg": "17px",
+    "--font-size-xl-2": "20px", "--font-size-xl": "28px",
+    "--line-height-text": "1.45", "--line-height-tight": "1.25",
+    "--font-weight-medium": "500", "--font-weight-semibold": "600",
+    "--radius-sm": "8px", "--radius-md": "12px", "--radius-lg": "16px", "--radius-xl": "20px",
+    "--radius-bubble": "18px", "--radius-bubble-tail": "6px",
+    "--duration-fast": "150ms", "--duration-normal": "220ms", "--duration-slow": "300ms",
+    "--easing-out": "cubic-bezier(0.2, 0, 0, 1)", "--easing-in": "cubic-bezier(0.4, 0, 1, 1)",
+};
 
 describe("tokens.css", () => {
     const light = block(":root");
@@ -87,10 +111,27 @@ describe("tokens.css", () => {
         });
     });
 
+    test.each([["светлая", light], ["тёмная", dark]])("граница поля --color-border-input держит 3:1 в теме: %s", (_, body) => {
+        BORDER_INPUT_BACKGROUNDS.forEach((bg) => {
+            const ratio = contrast(value(body, "--color-border-input"), value(body, bg));
+            expect({ bg, ok: ratio >= 3 }).toEqual({ bg, ok: true });
+        });
+    });
+
+    test.each(Object.entries(EXPECTED))("значение %s = %s", (name, expected) => {
+        expect(value(light, name)).toBe(expected);
+    });
+
+    test("старые токены --line-height и --easing удалены", () => {
+        expect(declared(light, "--line-height")).toBe(false);
+        expect(declared(light, "--easing")).toBe(false);
+    });
+
     test("prefers-reduced-motion обнуляет длительности анимаций", () => {
         const media = block("@media (prefers-reduced-motion: reduce)");
         expect(value(media, "--duration-fast")).toBe("0ms");
         expect(value(media, "--duration-normal")).toBe("0ms");
+        expect(value(media, "--duration-slow")).toBe("0ms");
     });
 
     test("токены подключены в src/index.js до остальных стилей", () => {

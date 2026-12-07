@@ -10,6 +10,8 @@ import { ApiError } from "../../../../services/apiClient";
 import { searchUsers } from "../../../../services/usersApi";
 import * as chatsApi from "../../../../services/chatsApi";
 
+const user = userEvent.setup();
+
 vi.mock("../../../../services/chatsApi");
 vi.mock("../../../../services/usersApi");
 
@@ -131,7 +133,7 @@ describe("Chats: поиск людей", () => {
     const search = async (text = "Bo") => {
         const store = (await renderChats(Promise.resolve([group]))).store;
         await load(store);
-        userEvent.type(screen.getByLabelText("Поиск людей"), text);
+        await user.type(screen.getByLabelText("Поиск людей"), text);
         return store;
     };
 
@@ -159,7 +161,7 @@ describe("Chats: поиск людей", () => {
         chatsApi.postDirectChat.mockResolvedValue(bobDto);
         const store = await search();
 
-        userEvent.click(await screen.findByRole("button", { name: "Написать Bob" }));
+        await user.click(await screen.findByRole("button", { name: "Написать Bob" }));
 
         expect(chatsApi.postDirectChat).toHaveBeenCalledWith("u2", expect.any(Object));
         await waitFor(() => expect(store.getState().activeChatId).toBe("d9"));
@@ -172,13 +174,13 @@ describe("Chats: поиск людей", () => {
         const button = await screen.findByRole("button", { name: "Написать Bob" });
         button.focus();
 
-        userEvent.click(button);
+        await user.click(button);
 
         await waitFor(() => expect(screen.getByRole("button", { name: "Написать Bob" })).toHaveAttribute("aria-busy", "true"));
         expect(button).toHaveAttribute("aria-disabled", "true");
         expect(button).toBeEnabled();
         expect(button).toHaveFocus();
-        userEvent.click(button);
+        await user.click(button);
         expect(chatsApi.postDirectChat).toHaveBeenCalledTimes(1);
     });
 
@@ -188,7 +190,7 @@ describe("Chats: поиск людей", () => {
         chatsApi.postDirectChat.mockReturnValue(new Promise(() => {}));
         await search();
 
-        userEvent.click(await screen.findByRole("button", { name: "Написать Bob" }));
+        await user.click(await screen.findByRole("button", { name: "Написать Bob" }));
 
         await waitFor(() => expect(screen.getByRole("button", { name: "Написать Carol" })).toBeDisabled());
     });
@@ -196,10 +198,10 @@ describe("Chats: поиск людей", () => {
     test("ошибка открытия чата исчезает при изменении запроса", async () => {
         chatsApi.postDirectChat.mockRejectedValue(new Error("network"));
         await search();
-        userEvent.click(await screen.findByRole("button", { name: "Написать Bob" }));
+        await user.click(await screen.findByRole("button", { name: "Написать Bob" }));
         expect(await screen.findByText("Не удалось открыть чат.")).toBeInTheDocument();
 
-        userEvent.type(screen.getByLabelText("Поиск людей"), "b");
+        await user.type(screen.getByLabelText("Поиск людей"), "b");
 
         expect(screen.queryByText("Не удалось открыть чат.")).not.toBeInTheDocument();
     });
@@ -208,7 +210,7 @@ describe("Chats: поиск людей", () => {
         let rejectRequest;
         chatsApi.postDirectChat.mockImplementation(() => new Promise((_, reject) => { rejectRequest = reject; }));
         const store = await search();
-        userEvent.click(await screen.findByRole("button", { name: "Написать Bob" }));
+        await user.click(await screen.findByRole("button", { name: "Написать Bob" }));
 
         act(() => {
             store.dispatch(logout.fulfilled(undefined, "req"));
@@ -224,7 +226,7 @@ describe("Chats: поиск людей", () => {
         chatsApi.postDirectChat.mockRejectedValue(new ApiError(404, { error: { code: "not_found" } }));
         await search();
 
-        userEvent.click(await screen.findByRole("button", { name: "Написать Bob" }));
+        await user.click(await screen.findByRole("button", { name: "Написать Bob" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Пользователь недоступен");
         expect(screen.getByRole("button", { name: "Написать Bob" })).toBeEnabled();
@@ -234,7 +236,7 @@ describe("Chats: поиск людей", () => {
         chatsApi.postDirectChat.mockRejectedValue(new Error("network"));
         await search();
 
-        userEvent.click(await screen.findByRole("button", { name: "Написать Bob" }));
+        await user.click(await screen.findByRole("button", { name: "Написать Bob" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось открыть чат.");
     });

@@ -7,6 +7,8 @@ import App from './App';
 import authReducer, { sessionClosed, userSwitched } from './app/reducers/auth';
 import * as authApi from './app/services/authApi';
 
+const typist = userEvent.setup();
+
 vi.mock('./app/services/authApi');
 vi.mock('./app/modules/header/Header', () => ({ default: () => <div>header</div> }));
 const { mockMessengerMounts } = vi.hoisted(() => ({ mockMessengerMounts: vi.fn() }));
@@ -105,7 +107,7 @@ describe('App: гейт входа', () => {
     ).toBeInTheDocument();
     expect(authApi.fetchSession).toHaveBeenCalledTimes(1);
 
-    userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    await typist.click(screen.getByRole('button', { name: 'Повторить' }));
 
     expect(await screen.findByText('messenger')).toBeInTheDocument();
     expect(authApi.fetchSession).toHaveBeenCalledTimes(2);

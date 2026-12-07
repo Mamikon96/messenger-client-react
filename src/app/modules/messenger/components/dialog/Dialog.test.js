@@ -12,6 +12,8 @@ import { chatReceived, fetchChats, selectChatById, selectChats } from '../../../
 import { chatRemoved, messageAdded } from '../../../../reducers/messageEvents';
 import { selectChatMessages, sendMessage } from '../../../../reducers/messages';
 
+const typist = userEvent.setup({ advanceTimers: (ms) => { if (vi.isFakeTimers()) vi.advanceTimersByTime(ms); } });
+
 vi.mock('../../../../services/authApi');
 vi.mock('../../../../services/chatsApi');
 
@@ -42,12 +44,11 @@ const input = () => screen.getByRole('textbox');
 const sendButton = () => screen.getByRole('button', { name: 'Send' });
 
 describe('Dialog: сообщения', () => {
-  // состояние после событий применяется асинхронно (клики вне act, см. FE-20) — ждём через waitFor
   it('кнопка Send отправляет сообщение: оно в store и в диалоге, поле очищается', async () => {
     const { messagesOf, chatId } = renderDialog();
 
-    userEvent.type(input(), 'Привет');
-    userEvent.click(sendButton());
+    await typist.type(input(), 'Привет');
+    await typist.click(sendButton());
 
     expect(messagesOf()).toHaveLength(1);
     expect(messagesOf()[0]).toMatchObject({ chatId, seq: 1, senderId: 'u1', body: 'Привет' });
@@ -58,34 +59,34 @@ describe('Dialog: сообщения', () => {
   it('Enter отправляет сообщение', async () => {
     const { messagesOf } = renderDialog();
 
-    userEvent.type(input(), 'Привет{enter}');
+    await typist.type(input(), 'Привет{enter}');
 
     expect(messagesOf()).toHaveLength(1);
     await waitFor(() => expect(input()).toHaveValue(''));
   });
 
-  it('Shift+Enter переносит строку и не отправляет', () => {
+  it('Shift+Enter переносит строку и не отправляет', async () => {
     const { messagesOf } = renderDialog();
 
-    userEvent.type(input(), 'a{shift}{enter}{/shift}b');
+    await typist.type(input(), 'a{Shift>}{Enter}{/Shift}b');
 
     expect(messagesOf()).toHaveLength(0);
     expect(input()).toHaveValue('a\nb');
   });
 
-  it('пустое и состоящее из пробелов сообщение не отправляется', () => {
+  it('пустое и состоящее из пробелов сообщение не отправляется', async () => {
     const { messagesOf } = renderDialog();
 
-    userEvent.click(sendButton());
-    userEvent.type(input(), '   {enter}');
+    await typist.click(sendButton());
+    await typist.type(input(), '   {enter}');
 
     expect(messagesOf()).toHaveLength(0);
   });
 
-  it('текст обрезается по краям', () => {
+  it('текст обрезается по краям', async () => {
     const { messagesOf } = renderDialog();
 
-    userEvent.type(input(), '  hi  {enter}');
+    await typist.type(input(), '  hi  {enter}');
 
     expect(messagesOf()[0].body).toBe('hi');
   });
@@ -110,11 +111,11 @@ describe('Dialog: сообщения', () => {
     expect(messagesOf(otherChatId)).toHaveLength(0);
   });
 
-  it('без пользователя в auth сообщение не отправляется', () => {
+  it('без пользователя в auth сообщение не отправляется', async () => {
     const { messagesOf } = renderDialog({ authorized: false });
 
-    userEvent.type(input(), 'Привет{enter}');
-    userEvent.click(sendButton());
+    await typist.type(input(), 'Привет{enter}');
+    await typist.click(sendButton());
 
     expect(messagesOf()).toHaveLength(0);
   });
@@ -145,7 +146,7 @@ describe('Dialog: разметка, пустые состояния, прокр�
 
     expect(screen.getByText('Сообщений пока нет')).toBeInTheDocument();
     expect(screen.queryByText('Чат не выбран')).not.toBeInTheDocument();
-    userEvent.type(input(), 'Привет{enter}');
+    await typist.type(input(), 'Привет{enter}');
 
     expect(await screen.findByText('Привет')).toBeInTheDocument();
     expect(screen.queryByText('Сообщений пока нет')).not.toBeInTheDocument();
@@ -164,8 +165,8 @@ describe('Dialog: разметка, пустые состояния, прокр�
   it('после клика Send фокус в поле ввода', async () => {
     renderDialog();
 
-    userEvent.type(input(), 'Привет');
-    userEvent.click(sendButton());
+    await typist.type(input(), 'Привет');
+    await typist.click(sendButton());
 
     await waitFor(() => expect(input()).toHaveValue(''));
     expect(input()).toHaveFocus();
@@ -175,7 +176,7 @@ describe('Dialog: разметка, пустые состояния, прокр�
     renderDialog();
 
     sendButton().focus();
-    userEvent.click(sendButton());
+    await typist.click(sendButton());
     await waitFor(() => expect(input()).toHaveFocus());
 
     sendButton().focus();
@@ -1029,11 +1030,11 @@ describe('Dialog: статус «прочитано» (FE-113)', () => {
 });
 
 describe('Dialog: возврат к списку', () => {
-  it('кнопка «Назад» снимает выбор чата (chatSelected(null))', () => {
+  it('кнопка «Назад» снимает выбор чата (chatSelected(null))', async () => {
     const { store } = renderDialog();
     expect(store.getState().activeChatId).not.toBeNull();
 
-    userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    await typist.click(screen.getByRole('button', { name: 'Назад' }));
 
     expect(store.getState().activeChatId).toBeNull();
   });
@@ -1082,8 +1083,8 @@ describe('Dialog: кнопка «Пригласить» в шапке (FE-108)',
     chatsApi.deleteChatMember.mockResolvedValue(undefined);
     renderChat({ id: 'g1', type: 'group', title: 'T', members: [{ userId: 'u2', role: 'owner' }, { userId: 'u1', role: 'member' }] });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Управление группой' }));
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Управление группой' })).getByRole('button', { name: 'Выйти из группы' }));
+    await typist.click(screen.getByRole('button', { name: 'Управление группой' }));
+    await typist.click(within(screen.getByRole('dialog', { name: 'Управление группой' })).getByRole('button', { name: 'Выйти из группы' }));
 
     await waitFor(() => expect(screen.getByText('Чат не выбран')).toHaveFocus());
   });

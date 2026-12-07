@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Input } from "./Input";
 
+const user = userEvent.setup();
+
 describe("Input", () => {
     test("label связан с полем", () => {
         render(<Input label="Название" name="title" />);
@@ -16,10 +18,10 @@ describe("Input", () => {
         expect(screen.getByLabelText("Поиск")).toBeInTheDocument();
     });
 
-    test("ввод вызывает onChange, value контролируется снаружи", () => {
+    test("ввод вызывает onChange, value контролируется снаружи", async () => {
         const onChange = vi.fn();
         render(<Input label="Имя" value="" onChange={onChange} />);
-        userEvent.type(screen.getByLabelText("Имя"), "a");
+        await user.type(screen.getByLabelText("Имя"), "a");
         expect(onChange).toHaveBeenCalled();
     });
 

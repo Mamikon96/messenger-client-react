@@ -2,6 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PeopleSearch from "./PeopleSearch";
 
+const user = userEvent.setup();
+
 const bob = { id: "u2", name: "Bob Tester", avatarUrl: "" };
 const carol = { id: "u3", name: "Carol", avatarUrl: "" };
 
@@ -18,10 +20,10 @@ const renderSearch = (props = {}) => {
     return { onQueryChange, onWrite, getAction };
 };
 
-test("поле поиска имеет подпись и сообщает о вводе", () => {
+test("поле поиска имеет подпись и сообщает о вводе", async () => {
     const { onQueryChange } = renderSearch();
 
-    userEvent.type(screen.getByLabelText("Поиск людей"), "B");
+    await user.type(screen.getByLabelText("Поиск людей"), "B");
 
     expect(onQueryChange).toHaveBeenCalledWith("B");
 });
@@ -95,22 +97,22 @@ test("результаты — список строк с именем, ават
     expect(screen.queryByText("Никого не найдено")).not.toBeInTheDocument();
 });
 
-test("клик по действию строки вызывает onClick именно этой строки", () => {
+test("клик по действию строки вызывает onClick именно этой строки", async () => {
     const { onWrite } = renderSearch({ query: "Bo", status: "succeeded", results: [bob, carol] });
 
-    userEvent.click(screen.getByRole("button", { name: "Написать Carol" }));
+    await user.click(screen.getByRole("button", { name: "Написать Carol" }));
 
     expect(onWrite).toHaveBeenCalledTimes(1);
     expect(onWrite).toHaveBeenCalledWith("u3");
 });
 
-test("строка с busy из getAction: aria-busy и aria-disabled, кнопка остаётся доступной для фокуса, клик не вызывает onClick", () => {
+test("строка с busy из getAction: aria-busy и aria-disabled, кнопка остаётся доступной для фокуса, клик не вызывает onClick", async () => {
     const onClick = vi.fn();
     const getAction = (user) => ({ label: `Написать ${user.name}`, icon: null, disabled: false, busy: user.id === "u2", onClick });
     renderSearch({ query: "Bo", status: "succeeded", results: [bob, carol], getAction });
 
     const busy = screen.getByRole("button", { name: "Написать Bob Tester" });
-    userEvent.click(busy);
+    await user.click(busy);
 
     expect(busy).toHaveAttribute("aria-busy", "true");
     expect(busy).toHaveAttribute("aria-disabled", "true");

@@ -11,6 +11,8 @@ import { usersReceived } from "../../../../reducers/users";
 import { ApiError } from "../../../../services/apiClient";
 import * as chatsApi from "../../../../services/chatsApi";
 
+const user = userEvent.setup();
+
 vi.mock("../../../../services/chatsApi");
 
 const me = { id: "u1", login: "ann", firstName: "Ann", lastName: "", name: "Ann", avatarUrl: "" };
@@ -32,7 +34,7 @@ const renderManage = (chat = asOwner) => {
     return { store, unmount };
 };
 
-const open = () => userEvent.click(screen.getByRole("button", { name: "Управление группой" }));
+const open = async () => await user.click(screen.getByRole("button", { name: "Управление группой" }));
 const modal = () => screen.getByRole("dialog", { name: "Управление группой" });
 
 afterEach(() => {
@@ -58,9 +60,9 @@ describe("GroupManage: кнопка", () => {
         renderManage();
         const button = screen.getByRole("button", { name: "Управление группой" });
 
-        await userEvent.click(button);
+        await user.click(button);
         expect(modal()).toBeInTheDocument();
-        await userEvent.keyboard("{Escape}");
+        await user.keyboard("{Escape}");
 
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(button).toHaveFocus();
@@ -85,9 +87,9 @@ describe("GroupManage: owner", () => {
         await open();
         const field = within(modal()).getByLabelText("Название группы");
 
-        await userEvent.clear(field);
-        await userEvent.type(field, "  Новое  ");
-        await userEvent.click(within(modal()).getByRole("button", { name: "Сохранить" }));
+        await user.clear(field);
+        await user.type(field, "  Новое  ");
+        await user.click(within(modal()).getByRole("button", { name: "Сохранить" }));
 
         await waitFor(() => expect(selectChatById(store.getState(), "g1").title).toBe("Новое"));
         expect(chatsApi.patchChat).toHaveBeenCalledWith("g1", "Новое", expect.anything());
@@ -99,12 +101,13 @@ describe("GroupManage: owner", () => {
         await open();
         const field = within(modal()).getByLabelText("Название группы");
 
-        await userEvent.clear(field);
-        await userEvent.click(within(modal()).getByRole("button", { name: "Сохранить" }));
+        await user.clear(field);
+        await user.click(within(modal()).getByRole("button", { name: "Сохранить" }));
         expect(await screen.findByRole("alert")).toHaveTextContent("Введите название группы");
 
-        await userEvent.paste(field, "а".repeat(101));
-        await userEvent.click(within(modal()).getByRole("button", { name: "Сохранить" }));
+        await user.click(field);
+        await user.paste("а".repeat(101));
+        await user.click(within(modal()).getByRole("button", { name: "Сохранить" }));
         expect(await screen.findByRole("alert")).toHaveTextContent("Название не длиннее 100 символов");
         expect(chatsApi.patchChat).not.toHaveBeenCalled();
     });
@@ -119,7 +122,7 @@ describe("GroupManage: owner", () => {
         const { store } = renderManage();
         await open();
 
-        await userEvent.click(within(modal()).getByRole("button", { name: "Сохранить" }));
+        await user.click(within(modal()).getByRole("button", { name: "Сохранить" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent(text);
         expect(selectChatById(store.getState(), "g1").title).toBe("Team");
@@ -130,7 +133,7 @@ describe("GroupManage: owner", () => {
         const { store } = renderManage();
         await open();
 
-        await userEvent.click(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
+        await user.click(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
 
         await waitFor(() => expect(within(modal()).queryByText("Боб Собеседник")).not.toBeInTheDocument());
         expect(chatsApi.deleteChatMember).toHaveBeenCalledWith("g1", "u2", expect.anything());
@@ -143,7 +146,7 @@ describe("GroupManage: owner", () => {
         renderManage();
         await open();
 
-        await userEvent.dblClick(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
+        await user.dblClick(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
         resolve();
 
         await waitFor(() => expect(within(modal()).queryByText("Боб Собеседник")).not.toBeInTheDocument());
@@ -159,7 +162,7 @@ describe("GroupManage: owner", () => {
         renderManage();
         await open();
 
-        await userEvent.click(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
+        await user.click(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent(text);
         expect(within(modal()).getByText("Боб Собеседник")).toBeInTheDocument();
@@ -184,7 +187,7 @@ describe("GroupManage: не owner", () => {
         const { store } = renderManage(asMember);
         await open();
 
-        await userEvent.click(within(modal()).getByRole("button", { name: "Выйти из группы" }));
+        await user.click(within(modal()).getByRole("button", { name: "Выйти из группы" }));
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(chatsApi.deleteChatMember).toHaveBeenCalledWith("g1", "u1", expect.anything());
@@ -201,7 +204,7 @@ describe("GroupManage: не owner", () => {
         const { store } = renderManage(asMember);
         await open();
 
-        await userEvent.click(within(modal()).getByRole("button", { name: "Выйти из группы" }));
+        await user.click(within(modal()).getByRole("button", { name: "Выйти из группы" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent(text);
         expect(selectChatById(store.getState(), "g1")).toBeDefined();

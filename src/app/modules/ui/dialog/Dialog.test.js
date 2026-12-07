@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "./Dialog";
 
+const user = userEvent.setup({ advanceTimers: (ms) => { if (vi.isFakeTimers()) vi.advanceTimersByTime(ms); } });
+
 function Host({ onClose = () => {} }) {
     const [open, setOpen] = useState(false);
     return (
@@ -21,7 +23,7 @@ function Host({ onClose = () => {} }) {
 describe("Dialog", () => {
     test("role=dialog, aria-modal и имя из заголовка", async () => {
         render(<Host />);
-        await userEvent.click(screen.getByRole("button", { name: "Открыть" }));
+        await user.click(screen.getByRole("button", { name: "Открыть" }));
 
         const dialog = screen.getByRole("dialog", { name: "Заголовок" });
         expect(dialog).toHaveAttribute("aria-modal", "true");
@@ -29,7 +31,7 @@ describe("Dialog", () => {
 
     test("фокус уходит внутрь окна при открытии", async () => {
         render(<Host />);
-        await userEvent.click(screen.getByRole("button", { name: "Открыть" }));
+        await user.click(screen.getByRole("button", { name: "Открыть" }));
 
         expect(within(screen.getByRole("dialog")).getByRole("textbox", { name: "Поле" })).toHaveFocus();
     });
@@ -38,9 +40,9 @@ describe("Dialog", () => {
         const onClose = vi.fn();
         render(<Host onClose={onClose} />);
         const source = screen.getByRole("button", { name: "Открыть" });
-        await userEvent.click(source);
+        await user.click(source);
 
-        await userEvent.keyboard("{Escape}");
+        await user.keyboard("{Escape}");
 
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -50,9 +52,9 @@ describe("Dialog", () => {
     test("кнопка «Закрыть» закрывает окно", async () => {
         const onClose = vi.fn();
         render(<Host onClose={onClose} />);
-        await userEvent.click(screen.getByRole("button", { name: "Открыть" }));
+        await user.click(screen.getByRole("button", { name: "Открыть" }));
 
-        await userEvent.click(screen.getByRole("button", { name: "Закрыть" }));
+        await user.click(screen.getByRole("button", { name: "Закрыть" }));
 
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -60,22 +62,22 @@ describe("Dialog", () => {
 
     test("Tab не выводит фокус за пределы окна", async () => {
         render(<Host />);
-        await userEvent.click(screen.getByRole("button", { name: "Открыть" }));
+        await user.click(screen.getByRole("button", { name: "Открыть" }));
         const dialog = screen.getByRole("dialog");
 
         for (let i = 0; i < 6; i += 1) {
-            await userEvent.tab();
+            await user.tab();
             expect(within(dialog).getAllByRole("button").concat(within(dialog).getByRole("textbox")).some((el) => el.matches(":focus"))).toBe(true);
         }
         for (let i = 0; i < 6; i += 1) {
-            await userEvent.tab({ shift: true });
+            await user.tab({ shift: true });
             expect(within(dialog).getAllByRole("button").concat(within(dialog).getByRole("textbox")).some((el) => el.matches(":focus"))).toBe(true);
         }
     });
 
     test("фокус не уходит на body, когда сфокусированный элемент потерял фокус без адресата", async () => {
         render(<Host />);
-        await userEvent.click(screen.getByRole("button", { name: "Открыть" }));
+        await user.click(screen.getByRole("button", { name: "Открыть" }));
         const field = screen.getByRole("textbox", { name: "Поле" });
 
         act(() => field.blur());
@@ -103,11 +105,11 @@ describe("Dialog", () => {
 
     test("перевод фокуса на другой элемент окна не перехватывается", async () => {
         render(<Host />);
-        await userEvent.click(screen.getByRole("button", { name: "Открыть" }));
+        await user.click(screen.getByRole("button", { name: "Открыть" }));
         const dialog = screen.getByRole("dialog");
         const action = within(dialog).getByRole("button", { name: "Действие" });
 
-        await userEvent.click(action);
+        await user.click(action);
 
         expect(action).toHaveFocus();
     });

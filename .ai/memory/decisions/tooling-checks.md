@@ -36,6 +36,7 @@
 - **Решение (выбор пользователя, эпик FE-177):** `react-scripts` заменяется на Vite (dev-сервер, сборка, прокси вместо src/setupProxy.js (удалён в FE-178), переменные `VITE_*` через `import.meta.env`) и Vitest (unit-тесты, Jest-совместимый API: `jest.*` → `vi.*`). Миграция — задача FE-178; ESLint отвязывается от CRA в FE-180.
 - **Почему:** `react-scripts` 5.0.1 не развивается, держит ESLint 8 и мешает переходу на React 19, RTL 16 и user-event 14; Vitest использует тот же конвейер, что и Vite, и не требует отдельной трансформации `import.meta`.
 - **Альтернативы (не выбраны):** Vite + Jest — отдельный babel/jest-конфиг и обходы для `import.meta`; остаться на CRA и поднять только React 19 через overrides peer-зависимостей — не даёт актуального стека.
+- **Шим `global.jest` (FE-179):** `src/setupTests.js` задаёт `global.jest = { advanceTimersByTime }`: RTL 16 продвигает fake timers только через глобальный `jest`, без него `findBy*`/`waitFor` зависают под `vi.useFakeTimers()`. Не удалять в FE-180 и FE-192.
 
 ## FE-D60 — TypeScript: отдельной фазой в конце эпика FE-177 (2026-11-30)
 - **Решение (выбор пользователя):** перевод на TypeScript — фаза E эпика FE-177 (FE-190…FE-192), после миграции стека и рефакторинга: `allowJs`, постепенно `services/` и `reducers/`, затем UI и модули. Строгость `tsconfig` и судьба e2e/scripts/mock-bff — вопрос пользователю при старте FE-190.

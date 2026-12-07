@@ -73,6 +73,7 @@
 | UC-MSG-08 | Слишком длинное сообщение | active | docs/user-cases/msg.md |
 | UC-MSG-09 | Догрузка пропущенного после обрыва связи | active | docs/user-cases/msg.md |
 | UC-MSG-04 | История переписки | active | docs/user-cases/msg.md |
+| UC-MSG-11 | Черновик свой у каждого чата | active | docs/user-cases/msg.md |
 | UC-MSG-07 | Отметка о прочтении | planned | docs/user-cases/msg.md |
 | UC-MSG-10 | Статус «прочитано собеседником» | planned | docs/user-cases/msg.md |
 

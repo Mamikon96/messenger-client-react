@@ -169,6 +169,7 @@ describe('меню пользователя', () => {
       chats: { ids: [], entities: {}, status: 'idle', requestId: null, pendingUserId: null, createRequestId: null, groupRequestId: null, inviteRequestId: null, invitingUserId: null, manageRequestId: null, managingTarget: null, openedWhileLoadingIds: [] },
       messages: {},
       outbox: { ids: [], entities: {} },
+      drafts: {},
       users: { ids: [], entities: {} },
       activeChatId: null,
       realtime: { status: 'closed' },

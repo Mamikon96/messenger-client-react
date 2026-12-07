@@ -127,3 +127,4 @@
 | 2026-12-07 | FE-180 | ESLint 9 с flat config (`eslint.config.js`) вместо `eslint-config-react-app`, react-hooks 7, архитектурные правила FE-D25 | `done/FE-180.md` |
 | 2026-12-07 | FE-181 | DRY сервисов и нормализации: type guards, `toRejectCode`, общий `request()`, `chatPath`, нормализаторы участников | `done/FE-181.md` |
 | 2026-12-07 | FE-198 | Дизайн-ревью агентами `ux-researcher`/`ui-designer`, направление «Мягкие слои» (FE-D64), эпик редизайна FE-199 | `done/FE-198.md` |
+| 2026-12-07 | FE-200 | Черновик сообщения свой у каждого чата: слайс `drafts`, `Dialog` без локального `useState`, кейс UC-MSG-11 | `done/FE-200.md` |

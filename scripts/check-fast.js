@@ -8,18 +8,18 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { loadCaseSet, currentBranch, taskIdFromBranch, taskCaseIds, readDoneFile } = require('./check-state.js');
 
-const LINT_RE = /^(src|e2e|scripts|mock-bff)\/.*\.js$/;
+const LINT_RE = /^((src|e2e|scripts|mock-bff)\/.*|eslint\.config)\.js$/;
 const MOCK_BFF_SPECS = ['e2e/mock-bff.contract.spec.js', 'e2e/mock-bff-proxy.spec.js'];
 const CI = { CI: 'true' };
 
-// Тесты scripts/, которые проверяют изменённый файл: сам тест, scripts/<имя>.test.js, hooks.test.js для scripts/hooks/, eslint-rules.test.js для package.json
+// Тесты scripts/, которые проверяют изменённый файл: сам тест, scripts/<имя>.test.js, hooks.test.js для scripts/hooks/, eslint-rules.test.js для package.json и eslint.config.js
 function scriptTests(changed, exists) {
   const tests = [];
   for (const f of changed) {
     if (/^scripts\/[^/]+\.test\.js$/.test(f)) tests.push(f);
     else if (/^scripts\/hooks\//.test(f)) tests.push('scripts/hooks.test.js');
     else if (/^scripts\/[^/]+\.(js|sh)$/.test(f)) tests.push(f.replace(/\.(js|sh)$/, '.test.js'));
-    else if (f === 'package.json') tests.push('scripts/eslint-rules.test.js');
+    else if (f === 'package.json' || f === 'eslint.config.js') tests.push('scripts/eslint-rules.test.js');
   }
   return [...new Set(tests)].filter(exists);
 }

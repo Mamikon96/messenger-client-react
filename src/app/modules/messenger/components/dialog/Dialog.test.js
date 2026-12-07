@@ -408,9 +408,7 @@ describe('Dialog: история серверного чата', () => {
     expect(screen.queryByText('Сообщений пока нет')).not.toBeInTheDocument();
 
     chatsApi.fetchMessages.mockResolvedValueOnce(withHasMore([]));
-    await act(async () => {
-      screen.getByRole('button', { name: 'Повторить' }).click();
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
     expect(await screen.findByText('Сообщений пока нет')).toBeInTheDocument();
   });
 
@@ -703,9 +701,7 @@ describe('Dialog: подкачка старых сообщений и прокр
     scrollTo(0);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить старые сообщения.');
-    await act(async () => {
-      screen.getByRole('button', { name: 'Повторить' }).click();
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
     expect(await screen.findByText('m1')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });

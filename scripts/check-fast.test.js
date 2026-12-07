@@ -37,9 +37,9 @@ test.describe('planChecks', () => {
     assert.equal(step(plan(['scripts/x.sh', 'src/app/a.css']), 'unit'), undefined);
   });
 
-  test('тесты scripts: изменённый тест, тест изменённого скрипта, hooks и package.json', () => {
+  test('тесты scripts: изменённый тест, тест изменённого скрипта, hooks, package.json и eslint.config.js', () => {
     const p = plan(
-      ['scripts/check-state.js', 'scripts/qa-required.test.js', 'scripts/hooks/stop-memory-check.sh', 'package.json', 'scripts/accept.sh'],
+      ['scripts/check-state.js', 'scripts/qa-required.test.js', 'scripts/hooks/stop-memory-check.sh', 'package.json', 'eslint.config.js', 'scripts/accept.sh'],
       [],
       ['scripts/check-state.test.js', 'scripts/hooks.test.js', 'scripts/eslint-rules.test.js']
     );

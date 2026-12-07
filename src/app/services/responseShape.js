@@ -1,8 +1,10 @@
+import { apiRequest } from "./apiClient";
+
 // Проверка формы тела успешного ответа на границе API (docs/client-integration.md, §4).
 // Неверная форма — такая же ошибка запроса, как сбой сети: битые элементы молча не отбрасываются.
-const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-const isString = (value) => typeof value === "string";
-const isNonEmptyString = (value) => isString(value) && value !== "";
+export const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+export const isString = (value) => typeof value === "string";
+export const isNonEmptyString = (value) => isString(value) && value !== "";
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 const isArrayOf = (isItem) => (value) => Array.isArray(value) && value.every(isItem);
 
@@ -50,4 +52,9 @@ export function expectShape(data, isValid, endpoint) {
         throw new Error(`Некорректный ответ ${endpoint}`);
     }
     return data;
+}
+
+// Запрос с проверкой формы успешного ответа: неверная форма — Error "Некорректный ответ …", как сбой сети.
+export async function request(path, options, isValid, endpoint) {
+    return expectShape(await apiRequest(path, options), isValid, endpoint);
 }

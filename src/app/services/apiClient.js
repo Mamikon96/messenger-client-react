@@ -20,6 +20,9 @@ export class ApiError extends Error {
     }
 }
 
+// Код отказа thunk по статусу ApiError: map — { статус: код }; не ApiError или статус не из карты — 'failed'.
+export const toRejectCode = (error, map) => (error instanceof ApiError && map[error.status]) || "failed";
+
 export function setCsrfToken(token) {
     csrfToken = token;
 }

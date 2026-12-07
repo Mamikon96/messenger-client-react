@@ -2,9 +2,10 @@ import { createSlice } from '@reduxjs/toolkit'
 import { createWsService } from '../services/wsService'
 import { fetchChat, fetchChats as fetchChatsRequest, fetchMessages } from '../services/chatsApi'
 import { fetchSession } from '../services/authApi'
+import { isNonEmptyString, isObject, isString } from '../services/responseShape'
 import { getWsUrl } from '../services/wsUrl'
 import { selectAuthStatus, selectAuthUserId, sessionClosed } from './auth'
-import { chatReceived, chatsReconciled, chatUpdated, selectChatById, selectChats, selectChatsStatus, toChatFromDto } from './chats'
+import { chatReceived, chatsReconciled, chatUpdated, selectChatById, selectChats, selectChatsStatus, toChatFromDto, toMemberUsers } from './chats'
 import { chatRemoved, messageAdded } from './messageEvents'
 import { selectActiveChatId } from './activeChatId'
 import { selectChatMessages } from './messages'
@@ -39,21 +40,16 @@ let removedChatIds = new Set()
 // Загрузка чата или догонка по chatId: параллельные кадры того же чата ждут одну операцию.
 let pendingByChat = new Map()
 
-const isObject = (value) => typeof value === 'object' && value !== null
-const isString = (value) => typeof value === 'string' && value !== ''
-
 const isValidMessage = (payload) =>
     isObject(payload) &&
-    isString(payload.chatId) &&
+    isNonEmptyString(payload.chatId) &&
     Number.isInteger(payload.seq) &&
     payload.seq > 0 &&
-    isString(payload.senderId) &&
-    typeof payload.body === 'string'
+    isNonEmptyString(payload.senderId) &&
+    isString(payload.body)
 
 // Элементы members приходят извне: не объекты отбрасываем, чтобы они не роняли разбор.
 const onlyObjects = (members) => members.filter(isObject)
-
-const toUsers = (members) => members.map(({ userId, name, avatarUrl }) => ({ id: userId, name, avatarUrl }))
 
 // Операция над чатом (загрузка, догонка) сериализуется по chatId. Ошибка сети глотается: результат — true/false.
 const runForChat = (chatId, work) => {
@@ -75,13 +71,16 @@ const addMessage = (message) => (dispatch, getState) => {
     dispatch(messageAdded(message, { unread: !mine && selectActiveChatId(state) !== message.chatId }))
 }
 
+// Пользователь вошёл (сессия жива): после выхода или закрытой сессии store сбрасывается.
+const isSignedIn = (getState) => selectAuthStatus(getState()) === 'authenticated'
+
 const canContinue = (getState, chatId, signal) =>
-    !signal.aborted && selectAuthStatus(getState()) === 'authenticated' && !removedChatIds.has(chatId)
+    !signal.aborted && isSignedIn(getState) && !removedChatIds.has(chatId)
 
 const loadChat = (chatId, signal) => async (dispatch, getState) => {
     const dto = await fetchChat(chatId, { signal })
     if (!canContinue(getState, chatId, signal)) return
-    dispatch(usersReceived(toUsers(dto.members)))
+    dispatch(usersReceived(toMemberUsers(dto.members)))
     dispatch(chatReceived(toChatFromDto(dto, selectAuthUserId(getState()))))
 }
 
@@ -118,7 +117,7 @@ const reconcileChats = (signal) => async (dispatch, getState) => {
     } catch {
         return
     }
-    if (signal.aborted || selectAuthStatus(getState()) !== 'authenticated') return
+    if (signal.aborted || !isSignedIn(getState)) return
     const removedDuring = new Set([...removedChatIds].filter((id) => !removedBefore.has(id)))
     const actual = serverChats.filter(({ id }) => !removedDuring.has(id))
     actual.forEach(({ id }) => removedChatIds.delete(id))
@@ -135,7 +134,7 @@ const reconcileChats = (signal) => async (dispatch, getState) => {
         return current && server.lastSeq > current.lastSeq
     })
     const results = await Promise.all(grown.map((server) => dispatch(syncChat(server.id, signal))))
-    if (signal.aborted || selectAuthStatus(getState()) !== 'authenticated') return
+    if (signal.aborted || !isSignedIn(getState)) return
     const failed = new Set(grown.filter((_, index) => !results[index]).map(({ id }) => id))
     const state = getState()
     const meId = selectAuthUserId(state)
@@ -177,21 +176,21 @@ const handleFrame = ({ type, payload }, signal) => (dispatch, getState) => {
             if (isValidMessage(payload)) dispatch(handleMessageNew(payload, signal))
             break
         case 'chat.created':
-            if (!isString(payload.id) || !Array.isArray(payload.members)) return
+            if (!isNonEmptyString(payload.id) || !Array.isArray(payload.members)) return
             removedChatIds.delete(payload.id)
-            dispatch(usersReceived(toUsers(onlyObjects(payload.members))))
+            dispatch(usersReceived(toMemberUsers(onlyObjects(payload.members))))
             dispatch(chatReceived(toChatFromDto({ ...payload, members: onlyObjects(payload.members) }, selectAuthUserId(getState()))))
             break
         case 'chat.updated':
-            if (!isString(payload.chatId)) return
+            if (!isNonEmptyString(payload.chatId)) return
             {
                 const members = Array.isArray(payload.members) ? onlyObjects(payload.members) : undefined
-                if (members) dispatch(usersReceived(toUsers(members)))
-                dispatch(chatUpdated({ chatId: payload.chatId, title: typeof payload.title === 'string' ? payload.title : undefined, members }))
+                if (members) dispatch(usersReceived(toMemberUsers(members)))
+                dispatch(chatUpdated({ chatId: payload.chatId, title: isString(payload.title) ? payload.title : undefined, members }))
             }
             break
         case 'chat.removed':
-            if (!isString(payload.chatId)) return
+            if (!isNonEmptyString(payload.chatId)) return
             removedChatIds.add(payload.chatId)
             dispatch(chatRemoved(payload.chatId))
             break
@@ -232,7 +231,7 @@ export const startRealtime = () => (dispatch, getState) => {
         onSessionClosed: () => dispatch(sessionClosed()),
         onFrame: (frame) => {
             // Кадр после потери сессии не принимаем: store уже сброшен или будет сброшен.
-            if (selectAuthStatus(getState()) !== 'authenticated') {
+            if (!isSignedIn(getState)) {
                 stop()
                 return
             }

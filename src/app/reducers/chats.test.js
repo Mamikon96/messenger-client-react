@@ -1,5 +1,5 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
-import reducer, { createDirectChat, addChatMember, renameChat, removeChatMember, selectIsGroupMember, selectManagingTarget, createGroupChat, selectInvitingUserId, selectIsChatOwner, selectIsCreatingGroup, selectPendingUserId, chatReceived, chatsReconciled, chatUpdated, fetchChats, toChatFromDto, selectChatById, selectChatHistory, selectChatMembersCount, selectChatName, selectChats, selectChatsStatus, markChatRead } from './chats';
+import reducer, { createDirectChat, addChatMember, renameChat, removeChatMember, selectIsGroupMember, selectManagingTarget, createGroupChat, selectInvitingUserId, selectIsChatOwner, selectIsCreatingGroup, selectPendingUserId, chatReceived, chatsReconciled, chatUpdated, fetchChats, toChatFromDto, toMemberRefs, toMemberUsers, selectChatById, selectChatHistory, selectChatMembersCount, selectChatName, selectChats, selectChatsStatus, markChatRead } from './chats';
 import { loadChatHistory, loadOlderMessages, PAGE_SIZE } from './chatHistory';
 import { chatRemoved, messageAdded } from './messageEvents';
 import messages from './messages';
@@ -120,6 +120,18 @@ describe('chats reducer', () => {
       expect(state.entities.c9.unreadCount).toBe(1);
     });
   });
+
+  describe('нормализаторы участников', () => {
+    const members = [{ userId: 'u1', name: 'Ann', avatarUrl: 'a.png', role: 'owner' }]
+
+    it('toMemberRefs: {userId, role}', () => {
+      expect(toMemberRefs(members)).toEqual([{ userId: 'u1', role: 'owner' }])
+    })
+
+    it('toMemberUsers: {id, name, avatarUrl}', () => {
+      expect(toMemberUsers(members)).toEqual([{ id: 'u1', name: 'Ann', avatarUrl: 'a.png' }])
+    })
+  })
 
   describe('toChatFromDto', () => {
     const me = { userId: 'u1', name: 'Me', avatarUrl: '', role: 'member' };

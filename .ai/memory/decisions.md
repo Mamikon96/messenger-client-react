@@ -89,6 +89,7 @@
 | FE-D21 | Ревьюер `react-reviewer` работает на модели opus (2026-10-12) | действует | `decisions/agents.md` |
 | FE-D22 | Агенты: исправленные глобальные версии и проектные копии в `.claude/agents/` (2026-10-12) | действует | `decisions/agents.md` |
 | FE-D42 | Плагины и агенты, видимые в проекте (2026-10-15) | действует | `decisions/agents.md` |
+| FE-D63 | Агенты дизайн-ревью `ux-researcher` и `ui-designer` (2026-12-07) | действует | `decisions/agents.md` |
 
 ## Инструменты и проверки
 | ID | Название | Статус | Файл |
@@ -110,15 +111,17 @@
 | FE-D01 | Redux Toolkit для состояния (до 2026-10-04, зафиксировано из кода) | действует | `decisions/frontend-structure.md` |
 | FE-D02 | Структура «модуль = папка с компонентом и CSS» (зафиксировано из кода) | действует | `decisions/frontend-structure.md` |
 | FE-D19 | Правило экспортов: компонент по default, вспомогательное — именованно (2026-10-09) | действует | `decisions/frontend-structure.md` |
-| FE-D31 | Маршрутизация: `react-router` 7.x (2026-10-13) | действует | `decisions/frontend-structure.md` |
+| FE-D31 | Маршрутизация: `react-router` 7.x (2026-10-13) | частично заменено FE-D65 | `decisions/frontend-structure.md` |
 | FE-D58 | Error Boundary: собственный класс-компонент без библиотек (2026-10-22) | действует | `decisions/frontend-structure.md` |
+| FE-D65 | Адрес открытого чата в URL на `react-router` (2026-12-07) | действует | `decisions/frontend-structure.md` |
 
 ## UI: токены, темы, дизайн
 | ID | Название | Статус | Файл |
 |---|---|---|---|
 | FE-D07 | UI: дизайн-токены на CSS custom properties и свой CSS, без UI-библиотек (2026-10-08) | действует | `decisions/ui-design.md` |
 | FE-D08 | UI: три режима темы — светлая, тёмная, «как в системе» (2026-10-08) | действует | `decisions/ui-design.md` |
-| FE-D09 | UI: визуальное направление «спокойный минимализм» (2026-10-08) | действует | `decisions/ui-design.md` |
+| FE-D09 | UI: визуальное направление «спокойный минимализм» (2026-10-08) | частично заменено FE-D64 | `decisions/ui-design.md` |
+| FE-D64 | UI: визуальное направление «Мягкие слои» (2026-12-07) | действует | `decisions/ui-design.md` |
 | FE-D10 | UI: объём редизайна (2026-10-08) | действует | `decisions/ui-design.md` |
 
 ## Авторизация через OAuth и BFF (исторически, частично заменено)

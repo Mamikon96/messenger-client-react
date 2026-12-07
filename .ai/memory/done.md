@@ -126,3 +126,4 @@
 | 2026-12-07 | FE-179 | React 19.3, RTL 16, jest-dom 8, user-event 14 (`setup()`, `await`), `Input` без `forwardRef`, подъём RTK/react-redux/Playwright | `done/FE-179.md` |
 | 2026-12-07 | FE-180 | ESLint 9 с flat config (`eslint.config.js`) вместо `eslint-config-react-app`, react-hooks 7, архитектурные правила FE-D25 | `done/FE-180.md` |
 | 2026-12-07 | FE-181 | DRY сервисов и нормализации: type guards, `toRejectCode`, общий `request()`, `chatPath`, нормализаторы участников | `done/FE-181.md` |
+| 2026-12-07 | FE-198 | Дизайн-ревью агентами `ux-researcher`/`ui-designer`, направление «Мягкие слои» (FE-D64), эпик редизайна FE-199 | `done/FE-198.md` |

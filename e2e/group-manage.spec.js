@@ -55,6 +55,8 @@ const openGroup = async (page) => {
 const manageButton = (page) => page.getByRole('button', { name: 'Управление группой', exact: true });
 const modal = (page) => page.getByRole('dialog', { name: 'Управление группой' });
 
+const confirmModal = (page, name) => page.getByRole('dialog', { name });
+
 const openManage = async (page) => {
   await manageButton(page).click();
   await expect(modal(page)).toBeVisible();
@@ -80,6 +82,7 @@ test('owner: «Убрать <имя>» убирает участника, чис
   await openManage(page);
 
   await modal(page).getByRole('button', { name: `Убрать ${BOB.name}`, exact: true }).click();
+  await confirmModal(page, `Убрать ${BOB.name} из группы?`).getByRole('button', { name: 'Убрать', exact: true }).click();
 
   await expect(page.locator('.dialog__header-meta')).toHaveText('1 участник');
   await expect(modal(page).getByRole('button', { name: `Убрать ${BOB.name}` })).toHaveCount(0);
@@ -95,6 +98,7 @@ test('не owner: «Выйти из группы» убирает чат из с
   await expect(modal(page).getByRole('button', { name: /^Убрать/ })).toHaveCount(0);
 
   await modal(page).getByRole('button', { name: 'Выйти из группы' }).click();
+  await confirmModal(page, 'Выйти из группы «Команда»?').getByRole('button', { name: 'Выйти', exact: true }).click();
 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.chat', { hasText: 'Команда' })).toHaveCount(0);
@@ -145,6 +149,7 @@ for (const [status, text] of [
     await openManage(page);
 
     await modal(page).getByRole('button', { name: `Убрать ${BOB.name}`, exact: true }).click();
+    await confirmModal(page, `Убрать ${BOB.name} из группы?`).getByRole('button', { name: 'Убрать', exact: true }).click();
 
     await expect(modal(page).getByRole('alert').filter({ hasText: text })).toBeVisible();
     await expect(page.locator('.dialog__header-meta')).toHaveText('2 участника');
@@ -158,7 +163,51 @@ test('выход: ошибка 403 показывает «Владелец не 
   await openManage(page);
 
   await modal(page).getByRole('button', { name: 'Выйти из группы' }).click();
+  await confirmModal(page, 'Выйти из группы «Команда»?').getByRole('button', { name: 'Выйти', exact: true }).click();
 
   await expect(modal(page).getByRole('alert').filter({ hasText: 'Владелец не может выйти из группы.' })).toBeVisible();
   await expect(page.locator('.dialog__header-title')).toHaveText('Команда');
+});
+
+test('при открытии окна управления фокус на заголовке, а не на деструктивной кнопке', async ({ page }) => {
+  await mockGroupServer(page, { meRole: 'member' });
+  await openGroup(page);
+
+  await openManage(page);
+
+  await expect(modal(page).getByRole('heading', { name: 'Управление группой' })).toBeFocused();
+});
+
+test('выход: подтверждение с пояснением; Esc закрывает только его, DELETE не уходит, фокус на триггере', async ({ page }) => {
+  const server = await mockGroupServer(page, { meRole: 'member' });
+  await openGroup(page);
+  await openManage(page);
+  const trigger = modal(page).getByRole('button', { name: 'Выйти из группы' });
+
+  await trigger.click();
+  const confirm = confirmModal(page, 'Выйти из группы «Команда»?');
+  await expect(confirm).toBeVisible();
+  await expect(confirm.getByText('Вернуться можно только по приглашению владельца.')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await expect(confirm).toHaveCount(0);
+  await expect(modal(page)).toBeVisible();
+  await expect(trigger).toBeFocused();
+  expect(server.deleteRequests).toEqual([]);
+});
+
+test('убрать участника: «Отмена» закрывает только подтверждение, DELETE не уходит, участник остаётся', async ({ page }) => {
+  const server = await mockGroupServer(page);
+  await openGroup(page);
+  await openManage(page);
+  const trigger = modal(page).getByRole('button', { name: `Убрать ${BOB.name}`, exact: true });
+
+  await trigger.click();
+  await confirmModal(page, `Убрать ${BOB.name} из группы?`).getByRole('button', { name: 'Отмена' }).click();
+
+  await expect(confirmModal(page, `Убрать ${BOB.name} из группы?`)).toHaveCount(0);
+  await expect(modal(page)).toBeVisible();
+  await expect(trigger).toBeFocused();
+  await expect(page.locator('.dialog__header-meta')).toHaveText('2 участника');
+  expect(server.deleteRequests).toEqual([]);
 });

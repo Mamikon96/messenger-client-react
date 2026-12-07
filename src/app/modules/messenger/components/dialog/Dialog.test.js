@@ -1115,6 +1115,7 @@ describe('Dialog: кнопка «Пригласить» в шапке (FE-108)',
 
     await typist.click(screen.getByRole('button', { name: 'Управление группой' }));
     await typist.click(within(screen.getByRole('dialog', { name: 'Управление группой' })).getByRole('button', { name: 'Выйти из группы' }));
+    await typist.click(within(screen.getByRole('dialog', { name: 'Выйти из группы «T»?' })).getByRole('button', { name: 'Выйти' }));
 
     await waitFor(() => expect(screen.getByText('Чат не выбран')).toHaveFocus());
   });

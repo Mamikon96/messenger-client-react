@@ -1,6 +1,6 @@
 import "./Button.css";
 
-// variant: primary | secondary | ghost. loading блокирует действие (aria-disabled, фокус сохраняется) и показывает индикатор, текст остаётся.
+// variant: primary | secondary | ghost | danger | danger-ghost. loading блокирует действие (aria-disabled, фокус сохраняется) и показывает индикатор, текст остаётся.
 // С href рендерится ссылка с тем же видом; неактивная ссылка (disabled/loading) остаётся в порядке фокуса,
 // получает aria-disabled, а переход по клику отменяется.
 export const Button = ({ variant = "primary", loading = false, type = "button", className = "", disabled, href, onClick, children, ...rest }) => {

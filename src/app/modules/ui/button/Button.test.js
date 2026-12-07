@@ -12,7 +12,7 @@ describe("Button", () => {
         expect(button).toHaveClass("button", "_primary");
     });
 
-    test.each(["secondary", "ghost"])("вариант %s", (variant) => {
+    test.each(["secondary", "ghost", "danger", "danger-ghost"])("вариант %s", (variant) => {
         render(<Button variant={variant}>X</Button>);
         expect(screen.getByRole("button")).toHaveClass(`_${variant}`);
     });

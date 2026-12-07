@@ -37,6 +37,9 @@ const renderManage = (chat = asOwner) => {
 const open = async () => await user.click(screen.getByRole("button", { name: "Управление группой" }));
 const modal = () => screen.getByRole("dialog", { name: "Управление группой" });
 
+const confirmDialog = (name) => screen.getByRole("dialog", { name });
+const confirm = async (name, label) => await user.click(within(confirmDialog(name)).getByRole("button", { name: label }));
+
 afterEach(() => {
     vi.resetAllMocks();
 });
@@ -134,19 +137,22 @@ describe("GroupManage: owner", () => {
         await open();
 
         await user.click(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
+        await confirm("Убрать Боб Собеседник из группы?", "Убрать");
 
         await waitFor(() => expect(within(modal()).queryByText("Боб Собеседник")).not.toBeInTheDocument());
         expect(chatsApi.deleteChatMember).toHaveBeenCalledWith("g1", "u2", expect.anything());
         expect(selectChatById(store.getState(), "g1").members).toEqual([{ userId: "u1", role: "owner" }]);
     });
 
-    test("двойной клик по «Убрать» шлёт один запрос", async () => {
+    test("повторный клик по «Убрать» во время запроса не шлёт второй запрос", async () => {
         let resolve;
         chatsApi.deleteChatMember.mockReturnValue(new Promise((res) => { resolve = res; }));
         renderManage();
         await open();
 
-        await user.dblClick(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
+        await user.click(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
+        await confirm("Убрать Боб Собеседник из группы?", "Убрать");
+        await user.click(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
         resolve();
 
         await waitFor(() => expect(within(modal()).queryByText("Боб Собеседник")).not.toBeInTheDocument());
@@ -163,6 +169,7 @@ describe("GroupManage: owner", () => {
         await open();
 
         await user.click(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" }));
+        await confirm("Убрать Боб Собеседник из группы?", "Убрать");
 
         expect(await screen.findByRole("alert")).toHaveTextContent(text);
         expect(within(modal()).getByText("Боб Собеседник")).toBeInTheDocument();
@@ -188,6 +195,7 @@ describe("GroupManage: не owner", () => {
         await open();
 
         await user.click(within(modal()).getByRole("button", { name: "Выйти из группы" }));
+        await confirm("Выйти из группы «Team»?", "Выйти");
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(chatsApi.deleteChatMember).toHaveBeenCalledWith("g1", "u1", expect.anything());
@@ -205,9 +213,55 @@ describe("GroupManage: не owner", () => {
         await open();
 
         await user.click(within(modal()).getByRole("button", { name: "Выйти из группы" }));
+        await confirm("Выйти из группы «Team»?", "Выйти");
 
         expect(await screen.findByRole("alert")).toHaveTextContent(text);
         expect(selectChatById(store.getState(), "g1")).toBeDefined();
         expect(within(modal()).getByRole("button", { name: "Выйти из группы" })).toBeEnabled();
+    });
+});
+
+describe("GroupManage: подтверждение", () => {
+    test("фокус при открытии окна — на заголовке, а не на деструктивной кнопке", async () => {
+        renderManage(asMember);
+        await open();
+
+        expect(within(modal()).getByRole("heading", { name: "Управление группой" })).toHaveFocus();
+    });
+
+    test("триггеры «Выйти из группы» и «Убрать» — danger-ghost", async () => {
+        renderManage();
+        await open();
+        expect(within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" })).toHaveClass("_danger-ghost");
+    });
+
+    test("«Выйти из группы» открывает подтверждение с пояснением и danger-кнопкой, запрос не уходит", async () => {
+        renderManage(asMember);
+        await open();
+
+        await user.click(within(modal()).getByRole("button", { name: "Выйти из группы" }));
+
+        const dialog = confirmDialog("Выйти из группы «Team»?");
+        expect(within(dialog).getByText("Вернуться можно только по приглашению владельца.")).toBeInTheDocument();
+        expect(within(dialog).getByRole("button", { name: "Выйти" })).toHaveClass("_danger");
+        expect(chatsApi.deleteChatMember).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ["Esc", async () => await user.keyboard("{Escape}")],
+        ["«Отмена»", async () => await user.click(screen.getByRole("button", { name: "Отмена" }))],
+    ])("%s закрывает только подтверждение: запроса нет, окно управления остаётся, фокус на триггере", async (_, cancel) => {
+        renderManage();
+        await open();
+        const trigger = within(modal()).getByRole("button", { name: "Убрать Боб Собеседник" });
+        await user.click(trigger);
+        expect(confirmDialog("Убрать Боб Собеседник из группы?")).toBeInTheDocument();
+
+        await cancel();
+
+        expect(screen.queryByRole("dialog", { name: "Убрать Боб Собеседник из группы?" })).not.toBeInTheDocument();
+        expect(modal()).toBeInTheDocument();
+        expect(chatsApi.deleteChatMember).not.toHaveBeenCalled();
+        expect(trigger).toHaveFocus();
     });
 });

@@ -123,3 +123,4 @@
 | 2026-11-30 | FE-175 | Стабилизация полного e2e: запросы из обработчиков маршрутов идут через `fetch` страницы, «сто участников» — параллельная регистрация | `done/FE-175.md` |
 | 2026-11-30 | FE-174 | Примитив `ui/visually-hidden/VisuallyHidden` вместо копии sr-only CSS в `PeopleSearch` | `done/FE-174.md` |
 | 2026-11-30 | FE-178 | Vite 8 + Vitest 5 вместо CRA (`react-scripts`), прокси в `vite.config.mjs`, `VITE_WS_URL` | `done/FE-178.md` |
+| 2026-12-07 | FE-179 | React 19.3, RTL 16, jest-dom 8, user-event 14 (`setup()`, `await`), `Input` без `forwardRef`, подъём RTK/react-redux/Playwright | `done/FE-179.md` |

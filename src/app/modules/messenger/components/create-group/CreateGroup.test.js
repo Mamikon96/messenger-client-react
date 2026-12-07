@@ -8,6 +8,8 @@ import { checkSession } from "../../../../reducers/auth";
 import { ApiError } from "../../../../services/apiClient";
 import * as chatsApi from "../../../../services/chatsApi";
 
+const user = userEvent.setup();
+
 vi.mock("../../../../services/chatsApi");
 
 const me = { id: "u1", login: "ann", firstName: "Ann", lastName: "", name: "Ann", avatarUrl: "" };
@@ -25,7 +27,7 @@ const renderForm = () => {
 };
 
 const open = async () => {
-    await userEvent.click(screen.getByRole("button", { name: "Новая группа" }));
+    await user.click(screen.getByRole("button", { name: "Новая группа" }));
     return screen.getByLabelText("Название");
 };
 
@@ -39,7 +41,7 @@ describe("CreateGroup", () => {
         expect(screen.queryByLabelText("Название")).not.toBeInTheDocument();
 
         await open();
-        await userEvent.click(screen.getByRole("button", { name: "Отмена" }));
+        await user.click(screen.getByRole("button", { name: "Отмена" }));
 
         expect(screen.queryByLabelText("Название")).not.toBeInTheDocument();
     });
@@ -48,8 +50,8 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.type(field, "   ");
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.type(field, "   ");
+        await user.click(screen.getByRole("button", { name: "Создать" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Введите название группы");
         expect(chatsApi.postGroupChat).not.toHaveBeenCalled();
@@ -59,8 +61,9 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.paste(field, "я".repeat(101));
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.click(field);
+        await user.paste("я".repeat(101));
+        await user.click(screen.getByRole("button", { name: "Создать" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Название не длиннее 100 символов");
         expect(chatsApi.postGroupChat).not.toHaveBeenCalled();
@@ -71,13 +74,13 @@ describe("CreateGroup", () => {
         const { store } = renderForm();
         const field = await open();
 
-        await userEvent.type(field, "  Team  ");
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.type(field, "  Team  ");
+        await user.click(screen.getByRole("button", { name: "Создать" }));
 
         await waitFor(() => expect(screen.queryByLabelText("Название")).not.toBeInTheDocument());
         expect(chatsApi.postGroupChat).toHaveBeenCalledWith("Team", expect.anything());
         expect(store.getState().activeChatId).toBe("g1");
-        await userEvent.click(screen.getByRole("button", { name: "Новая группа" }));
+        await user.click(screen.getByRole("button", { name: "Новая группа" }));
         expect(screen.getByLabelText("Название")).toHaveValue("");
     });
 
@@ -86,9 +89,9 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.type(field, "Team");
+        await user.type(field, "Team");
         const submit = screen.getByRole("button", { name: "Создать" });
-        await userEvent.dblClick(submit);
+        await user.dblClick(submit);
 
         expect(chatsApi.postGroupChat).toHaveBeenCalledTimes(1);
         expect(submit).toHaveAttribute("aria-disabled", "true");
@@ -99,8 +102,8 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.type(field, "Team");
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.type(field, "Team");
+        await user.click(screen.getByRole("button", { name: "Создать" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Название не подходит");
         expect(screen.getByLabelText("Название")).toHaveValue("Team");
@@ -111,11 +114,11 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.type(field, "Team");
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.type(field, "Team");
+        await user.click(screen.getByRole("button", { name: "Создать" }));
         expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось создать группу.");
 
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.click(screen.getByRole("button", { name: "Создать" }));
         await waitFor(() => expect(screen.queryByLabelText("Название")).not.toBeInTheDocument());
     });
 
@@ -123,8 +126,9 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.paste(field, "😀".repeat(51));
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.click(field);
+        await user.paste("😀".repeat(51));
+        await user.click(screen.getByRole("button", { name: "Создать" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Название не длиннее 100 символов");
         expect(chatsApi.postGroupChat).not.toHaveBeenCalled();
@@ -135,8 +139,9 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.paste(field, ` ${"a".repeat(100)} `);
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.click(field);
+        await user.paste(` ${"a".repeat(100)} `);
+        await user.click(screen.getByRole("button", { name: "Создать" }));
 
         await waitFor(() => expect(chatsApi.postGroupChat).toHaveBeenCalledWith("a".repeat(100), expect.anything()));
     });
@@ -146,8 +151,8 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.type(field, "Team");
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.type(field, "Team");
+        await user.click(screen.getByRole("button", { name: "Создать" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось создать группу.");
         expect(field).not.toHaveAttribute("aria-invalid", "true");
@@ -157,7 +162,7 @@ describe("CreateGroup", () => {
         renderForm();
         await open();
 
-        await userEvent.click(screen.getByRole("button", { name: "Отмена" }));
+        await user.click(screen.getByRole("button", { name: "Отмена" }));
 
         await waitFor(() => expect(screen.getByRole("button", { name: "Новая группа" })).toHaveFocus());
     });
@@ -167,8 +172,8 @@ describe("CreateGroup", () => {
         renderForm();
         const field = await open();
 
-        await userEvent.type(field, "Team");
-        await userEvent.click(screen.getByRole("button", { name: "Создать" }));
+        await user.type(field, "Team");
+        await user.click(screen.getByRole("button", { name: "Создать" }));
 
         await waitFor(() => expect(screen.getByRole("button", { name: "Новая группа" })).toHaveFocus());
     });

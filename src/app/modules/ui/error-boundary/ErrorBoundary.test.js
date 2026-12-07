@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ErrorBoundary from './ErrorBoundary';
 
+const user = userEvent.setup();
+
 let shouldThrow;
 const Bomb = () => {
   if (shouldThrow) throw new Error('boom');
@@ -46,7 +48,7 @@ describe('ErrorBoundary', () => {
     render(<ErrorBoundary><Bomb /></ErrorBoundary>);
     shouldThrow = false;
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    await user.click(screen.getByRole('button', { name: 'Повторить' }));
 
     expect(screen.getByText('содержимое')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -56,7 +58,7 @@ describe('ErrorBoundary', () => {
     shouldThrow = true;
     render(<ErrorBoundary><Bomb /></ErrorBoundary>);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    await user.click(screen.getByRole('button', { name: 'Повторить' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Что-то пошло не так');
   });
@@ -66,7 +68,7 @@ describe('ErrorBoundary', () => {
     const onAction = vi.fn();
     render(<ErrorBoundary actionLabel="Перезагрузить страницу" onAction={onAction}><Bomb /></ErrorBoundary>);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Перезагрузить страницу' }));
+    await user.click(screen.getByRole('button', { name: 'Перезагрузить страницу' }));
 
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('alert')).toBeInTheDocument();

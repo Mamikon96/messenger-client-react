@@ -10,6 +10,8 @@ import { ApiError } from "../../../../services/apiClient";
 import * as chatsApi from "../../../../services/chatsApi";
 import * as usersApi from "../../../../services/usersApi";
 
+const user = userEvent.setup();
+
 vi.mock("../../../../services/chatsApi");
 vi.mock("../../../../services/usersApi");
 
@@ -38,8 +40,8 @@ const renderInvite = (chat = owned) => {
 };
 
 const openAndSearch = async (query = "Боб") => {
-    await userEvent.click(screen.getByRole("button", { name: "Пригласить" }));
-    await userEvent.type(screen.getByLabelText("Поиск людей"), query);
+    await user.click(screen.getByRole("button", { name: "Пригласить" }));
+    await user.type(screen.getByLabelText("Поиск людей"), query);
 };
 
 beforeEach(() => {
@@ -65,10 +67,10 @@ describe("InviteMembers", () => {
         renderInvite();
         const button = screen.getByRole("button", { name: "Пригласить" });
 
-        await userEvent.click(button);
+        await user.click(button);
         expect(screen.getByRole("dialog", { name: "Пригласить в группу" })).toBeInTheDocument();
 
-        await userEvent.keyboard("{Escape}");
+        await user.keyboard("{Escape}");
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(button).toHaveFocus();
     });
@@ -79,7 +81,7 @@ describe("InviteMembers", () => {
         renderInvite();
         await openAndSearch();
 
-        await userEvent.click(await screen.findByRole("button", { name: "Пригласить Боб Собеседник" }));
+        await user.click(await screen.findByRole("button", { name: "Пригласить Боб Собеседник" }));
 
         await waitFor(() => expect(screen.getByRole("button", { name: IN_CHAT })).toBeDisabled());
         expect(chatsApi.postChatMember).toHaveBeenCalledWith("g1", "u2", expect.anything());
@@ -102,7 +104,7 @@ describe("InviteMembers", () => {
         await openAndSearch();
         const action = await screen.findByRole("button", { name: "Пригласить Боб Собеседник" });
 
-        await userEvent.dblClick(action);
+        await user.dblClick(action);
         resolve();
 
         await waitFor(() => expect(screen.getByRole("button", { name: IN_CHAT })).toBeDisabled());
@@ -119,7 +121,7 @@ describe("InviteMembers", () => {
         renderInvite();
         await openAndSearch();
 
-        await userEvent.click(await screen.findByRole("button", { name: "Пригласить Боб Собеседник" }));
+        await user.click(await screen.findByRole("button", { name: "Пригласить Боб Собеседник" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent(text);
         expect(screen.getByRole("button", { name: "Пригласить Боб Собеседник" })).toBeEnabled();
@@ -131,7 +133,7 @@ describe("InviteMembers", () => {
         renderInvite();
         await openAndSearch();
 
-        await userEvent.click(await screen.findByRole("button", { name: "Пригласить Боб Собеседник" }));
+        await user.click(await screen.findByRole("button", { name: "Пригласить Боб Собеседник" }));
 
         await waitFor(() => expect(screen.getByRole("button", { name: IN_CHAT })).toBeDisabled());
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -143,7 +145,7 @@ describe("InviteMembers", () => {
         renderInvite();
         await openAndSearch();
 
-        await userEvent.click(await screen.findByRole("button", { name: "Пригласить Боб Собеседник" }));
+        await user.click(await screen.findByRole("button", { name: "Пригласить Боб Собеседник" }));
 
         await waitFor(() => expect(chatsApi.fetchChat).toHaveBeenCalled());
         await waitFor(() => expect(screen.getByRole("button", { name: "Пригласить Боб Собеседник" })).not.toHaveAttribute("aria-busy"));

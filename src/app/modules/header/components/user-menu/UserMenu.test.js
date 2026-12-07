@@ -10,6 +10,8 @@ import { startRealtime } from '../../../../reducers/realtime';
 import { createWsService } from '../../../../services/wsService';
 import * as authApi from '../../../../services/authApi';
 
+const typist = userEvent.setup();
+
 vi.mock('../../../../services/authApi');
 vi.mock('../../../../services/wsService', () => ({ createWsService: vi.fn() }));
 
@@ -28,9 +30,8 @@ const renderMenu = (authUser = user) => {
 
 const menuButton = () => screen.getByRole('button', { name: 'Ann' });
 
-// клик не обёрнут в act (см. FE-20), поэтому ждём появления меню
 const openMenu = async () => {
-  userEvent.click(menuButton());
+  await typist.click(menuButton());
   return screen.findByRole('button', { name: 'Выйти' });
 };
 
@@ -59,7 +60,7 @@ describe('меню пользователя', () => {
     renderMenu();
     await openMenu();
 
-    userEvent.keyboard('{Escape}');
+    await typist.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Выйти' })).not.toBeInTheDocument());
     expect(menuButton()).toHaveFocus();
@@ -70,7 +71,7 @@ describe('меню пользователя', () => {
     renderMenu();
     await openMenu();
 
-    userEvent.click(document.body);
+    await typist.click(document.body);
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Выйти' })).not.toBeInTheDocument());
   });
@@ -79,26 +80,23 @@ describe('меню пользователя', () => {
     renderMenu();
     await openMenu();
 
-    userEvent.click(screen.getByRole('group', { name: 'Тема' }));
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await typist.click(screen.getByRole('group', { name: 'Тема' }));
 
     expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument();
   });
 
   it.each([
-    ['Esc', () => userEvent.keyboard('{Escape}')],
-    ['клик снаружи', () => userEvent.click(document.body)],
-    ['повторный клик по кнопке', () => userEvent.click(menuButton())],
+    ['Esc', () => typist.keyboard('{Escape}')],
+    ['клик снаружи', () => typist.click(document.body)],
+    ['повторный клик по кнопке', () => typist.click(menuButton())],
   ])('ошибка выхода не переживает закрытие меню (%s)', async (_, close) => {
     authApi.logout.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     renderMenu();
     await openMenu();
-    userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+    await typist.click(screen.getByRole('button', { name: 'Выйти' }));
     await screen.findByRole('alert');
 
-    close();
+    await close();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Выйти' })).not.toBeInTheDocument());
     await openMenu();
 
@@ -110,8 +108,8 @@ describe('меню пользователя', () => {
     authApi.logout.mockImplementationOnce(() => new Promise((_, reject) => { rejectLogout = reject; }));
     renderMenu();
     await openMenu();
-    userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
-    userEvent.keyboard('{Escape}');
+    await typist.click(screen.getByRole('button', { name: 'Выйти' }));
+    await typist.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Выйти' })).not.toBeInTheDocument());
     await act(async () => {
       rejectLogout(new TypeError('Failed to fetch'));
@@ -126,7 +124,7 @@ describe('меню пользователя', () => {
     renderMenu();
     await openMenu();
 
-    userEvent.click(menuButton());
+    await typist.click(menuButton());
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Выйти' })).not.toBeInTheDocument());
   });
@@ -144,7 +142,7 @@ describe('меню пользователя', () => {
     ['Светлая', 'Тёмная', 'Как в системе'].forEach((label) => expect(within(group).getByRole('radio', { name: label })).toBeInTheDocument());
     expect(screen.getByRole('radio', { name: 'Как в системе' })).toBeChecked();
 
-    userEvent.click(screen.getByRole('radio', { name: 'Тёмная' }));
+    await typist.click(screen.getByRole('radio', { name: 'Тёмная' }));
 
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Тёмная' })).toBeChecked());
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
@@ -163,7 +161,7 @@ describe('меню пользователя', () => {
     const { store } = renderMenu();
     await openMenu();
 
-    userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+    await typist.click(screen.getByRole('button', { name: 'Выйти' }));
 
     await waitFor(() => expect(store.getState().auth.status).toBe('anonymous'));
     expect(authApi.logout).toHaveBeenCalledTimes(1);
@@ -183,13 +181,13 @@ describe('меню пользователя', () => {
     const { store } = renderMenu();
     await openMenu();
 
-    userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+    await typist.click(screen.getByRole('button', { name: 'Выйти' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось выйти. Попробуйте снова.');
     expect(store.getState().auth).toEqual({ status: 'authenticated', user });
     expect(screen.getByRole('button', { name: 'Выйти' })).toBeEnabled();
 
-    userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+    await typist.click(screen.getByRole('button', { name: 'Выйти' }));
 
     await waitFor(() => expect(store.getState().auth.status).toBe('anonymous'));
     expect(authApi.logout).toHaveBeenCalledTimes(2);
@@ -216,7 +214,7 @@ describe('меню пользователя', () => {
       store.dispatch(startRealtime());
       await openMenu();
 
-      userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+      await typist.click(screen.getByRole('button', { name: 'Выйти' }));
 
       await waitFor(() => expect(store.getState().auth.status).toBe('anonymous'));
       expect(closedBeforeRequest).toBe(1);
@@ -229,7 +227,7 @@ describe('меню пользователя', () => {
       act(() => wsOptions.onStatus('open'));
       await openMenu();
 
-      userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+      await typist.click(screen.getByRole('button', { name: 'Выйти' }));
 
       await screen.findByRole('alert');
       expect(socket.close).toHaveBeenCalledTimes(1);
@@ -243,7 +241,7 @@ describe('меню пользователя', () => {
       act(() => wsOptions.onStatus(status));
       await openMenu();
 
-      userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+      await typist.click(screen.getByRole('button', { name: 'Выйти' }));
 
       await screen.findByRole('alert');
       expect(socket.connect).toHaveBeenCalledTimes(1);

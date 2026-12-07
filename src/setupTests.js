@@ -16,3 +16,8 @@ if (typeof global.TextEncoder === 'undefined') {
 if (typeof global.crypto === 'undefined') {
   Object.defineProperty(global, 'crypto', { value: webcrypto, configurable: true, writable: true });
 }
+
+// Testing Library (asyncWrapper) продвигает fake timers только через глобальный jest; в Vitest его нет, и findBy*/waitFor зависают под vi.useFakeTimers().
+if (typeof global.jest === 'undefined') {
+  global.jest = { advanceTimersByTime: (ms) => vi.advanceTimersByTime(ms) };
+}

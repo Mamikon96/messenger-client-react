@@ -7,6 +7,8 @@ import { rootReducer } from "../../../../store";
 import { realtimeStatusChanged, startRealtime } from "../../../../reducers/realtime";
 import { createWsService } from "../../../../services/wsService";
 
+const user = userEvent.setup();
+
 vi.mock("../../../../services/wsService", () => ({ createWsService: vi.fn() }));
 
 let service;
@@ -41,11 +43,11 @@ test.each(["connecting", "open", "reconnecting", "closed"])("в статусе %
     expect(screen.queryByRole("button", { name: "Подключиться" })).not.toBeInTheDocument();
 });
 
-test("«Подключиться» подключает сокет заново", () => {
+test("«Подключиться» подключает сокет заново", async () => {
     renderBanner("displaced");
     expect(service.connect).toHaveBeenCalledTimes(1);
 
-    userEvent.click(screen.getByRole("button", { name: "Подключиться" }));
+    await user.click(screen.getByRole("button", { name: "Подключиться" }));
 
     expect(service.connect).toHaveBeenCalledTimes(2);
 });

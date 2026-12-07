@@ -44,6 +44,40 @@ const input = () => screen.getByRole('textbox');
 const sendButton = () => screen.getByRole('button', { name: 'Send' });
 
 describe('Dialog: сообщения', () => {
+  it('черновик свой у каждого чата: переключение не переносит и не отправляет текст', async () => {
+    const { store, messagesOf, chatId, otherChatId } = renderDialog();
+
+    await typist.type(input(), 'Черновик A');
+    act(() => {
+      store.dispatch(chatSelected(otherChatId));
+    });
+    expect(input()).toHaveValue('');
+
+    await typist.type(input(), '{enter}');
+    expect(messagesOf(chatId)).toHaveLength(0);
+    expect(messagesOf(otherChatId)).toHaveLength(0);
+
+    act(() => {
+      store.dispatch(chatSelected(chatId));
+    });
+    expect(input()).toHaveValue('Черновик A');
+  });
+
+  it('после отправки черновик чата очищен и не возвращается при возврате в чат', async () => {
+    const { store, chatId, otherChatId } = renderDialog();
+
+    await typist.type(input(), 'Ушло{enter}');
+    expect(input()).toHaveValue('');
+    act(() => {
+      store.dispatch(chatSelected(otherChatId));
+    });
+    act(() => {
+      store.dispatch(chatSelected(chatId));
+    });
+
+    expect(input()).toHaveValue('');
+  });
+
   it('кнопка Send отправляет сообщение: оно в store и в диалоге, поле очищается', async () => {
     const { messagesOf, chatId } = renderDialog();
 

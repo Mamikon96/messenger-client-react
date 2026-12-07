@@ -8,6 +8,7 @@ import { selectActiveChatId, chatSelected } from './reducers/activeChatId';
 import { selectUsers, usersReceived } from './reducers/users';
 import { selectChatMessages, sendMessage } from './reducers/messages';
 import { messageAdded } from './reducers/messageEvents';
+import { draftChanged, selectDraft } from './reducers/drafts';
 import { outboxEnqueued, selectChatOutbox } from './reducers/outbox';
 import { checkSession, logout, sessionClosed, userSwitched } from './reducers/auth';
 import { realtimeStatusChanged, selectRealtimeStatus } from './reducers/realtime';
@@ -22,6 +23,7 @@ const emptyState = {
   chats: { ids: [], entities: {}, status: 'idle', requestId: null, pendingUserId: null, createRequestId: null, groupRequestId: null, inviteRequestId: null, invitingUserId: null, manageRequestId: null, managingTarget: null, openedWhileLoadingIds: [] },
   messages: {},
   outbox: { ids: [], entities: {} },
+  drafts: {},
   users: { ids: [], entities: {} },
   activeChatId: null,
   realtime: { status: 'closed' },
@@ -41,6 +43,7 @@ const filledState = () => {
     state,
     outboxEnqueued({ clientId: 'k2', chatId, senderId: '1', body: 'в очереди', createdAt: '2026-10-17T10:00:00.000Z' })
   );
+  state = rootReducer(state, draftChanged({ chatId, text: 'черновик' }));
   return rootReducer(state, checkSession.fulfilled(user, 'req'));
 };
 
@@ -54,6 +57,7 @@ describe('rootReducer: сброс store при выходе', () => {
     expect(selectChatMessages(state, chat.id)).toHaveLength(1);
     expect(selectActiveChatId(state)).toBe(chat.id);
     expect(selectChatOutbox(state, chat.id)).toHaveLength(1);
+    expect(selectDraft(state, chat.id)).toBe('черновик');
     expect(state.auth).toEqual({ status: 'authenticated', user });
   });
 

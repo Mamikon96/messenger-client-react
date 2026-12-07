@@ -20,6 +20,23 @@ test('[UC-MSG-01] сообщение отправляется кнопкой и 
   await expect(input).toHaveValue('');
 });
 
+test('[UC-MSG-11] черновик свой у каждого чата: не переезжает в другой и восстанавливается', async ({ page }) => {
+  await mockPeopleServer(page);
+  await login(page);
+  await openDirectChat(page, BOB);
+  const input = page.getByLabel('Сообщение');
+  await input.fill('Черновик для Боба');
+
+  await openDirectChat(page, CAROL);
+  await expect(input).toHaveValue('');
+  await input.press('Enter');
+  await expect(page.getByRole('log', { name: 'Сообщения' }).getByText('Черновик для Боба')).toHaveCount(0);
+
+  await openDirectChat(page, BOB);
+  await expect(input).toHaveValue('Черновик для Боба');
+  await expect(page.getByRole('log', { name: 'Сообщения' }).getByText('Черновик для Боба')).toHaveCount(0);
+});
+
 test('[UC-MSG-03] сообщения не смешиваются между чатами', async ({ page }) => {
   await mockPeopleServer(page);
   await login(page);

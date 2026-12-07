@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { selectAuthUserId } from "../../../../reducers/auth";
 import { chatSelected, selectActiveChat } from "../../../../reducers/activeChatId";
 import { selectChatHistory, selectChatMembersCount, selectChatName, selectChatReadSeq } from "../../../../reducers/chats";
 import { loadChatHistory, loadOlderMessages } from "../../../../reducers/chatHistory";
+import { draftChanged, selectDraft } from "../../../../reducers/drafts";
 import { selectChatOutbox } from "../../../../reducers/outbox";
 import { MAX_MESSAGE_LENGTH, messageLength } from "../../../../services/messageLength";
 import { selectUserEntities } from "../../../../reducers/users";
@@ -54,7 +55,7 @@ function Dialog() {
     const hasMore = Boolean(history?.hasMore);
     const users = useSelector(selectUserEntities);
     const dispatch = useDispatch();
-    const [text, setText] = useState("");
+    const text = useSelector((state) => selectDraft(state, chatId));
     const inputRef = useRef(null);
     const contentRef = useRef(null);
     const atBottomRef = useRef(true);
@@ -134,7 +135,7 @@ function Dialog() {
         const trimmed = text.trim();
         if (hasChat && trimmed && userId && !tooLong) {
             dispatch(sendMessage({ chatId, senderId: userId, body: trimmed }));
-            setText("");
+            dispatch(draftChanged({ chatId, text: "" }));
         }
         inputRef.current?.focus();
     }
@@ -216,7 +217,7 @@ function Dialog() {
                     aria-label="Сообщение"
                     value={text}
                     disabled={!hasChat}
-                    onChange={(event) => setText(event.target.value)}
+                    onChange={(event) => dispatch(draftChanged({ chatId, text: event.target.value }))}
                     onKeyDown={handleKeyDown}
                     aria-invalid={tooLong ? "true" : undefined}
                     aria-describedby={tooLong ? "dialog-counter" : undefined}

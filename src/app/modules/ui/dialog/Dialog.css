@@ -38,4 +38,9 @@
 .ui-dialog .ui-dialog__footer {
     display: flex;
     justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.ui-dialog .ui-dialog__title:focus {
+    outline: none;
 }

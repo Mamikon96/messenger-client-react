@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Button } from "../../../ui/button/Button";
+import { ConfirmDialog } from "../../../ui/dialog/ConfirmDialog";
 import { Dialog } from "../../../ui/dialog/Dialog";
 import { Input } from "../../../ui/input/Input";
 import { removeChatMember, renameChat, selectChatById, selectIsChatOwner, selectIsGroupMember, selectManagingTarget } from "../../../../reducers/chats";
@@ -43,6 +44,7 @@ function ManageContent({ chatId }) {
     const [title, setTitle] = useState(chat.title ?? "");
     const [titleError, setTitleError] = useState(null);
     const [actionError, setActionError] = useState(null);
+    const [pendingId, setPendingId] = useState(null);
     const busy = target !== null;
 
     const changeTitle = (value) => {
@@ -66,6 +68,7 @@ function ManageContent({ chatId }) {
     };
 
     const removeMember = (userId, errors) => {
+        setPendingId(null);
         setActionError(null);
         setTitleError(null);
         dispatch(removeChatMember({ chatId, userId })).then((result) => {
@@ -88,14 +91,22 @@ function ManageContent({ chatId }) {
                         <li className="group-manage__member" key={userId}>
                             <span className="group-manage__member-name">{name}</span>
                             {isOwner && userId !== meId && (
-                                <Button variant="ghost" aria-label={`Убрать ${name}`} loading={target === userId} disabled={busy} onClick={() => removeMember(userId, REMOVE_ERRORS)}>Убрать</Button>
+                                <Button variant="danger-ghost" aria-label={`Убрать ${name}`} loading={target === userId} disabled={busy} onClick={() => setPendingId(userId)}>Убрать</Button>
                             )}
                         </li>
                     );
                 })}
             </ul>
             {!isOwner && (
-                <Button variant="secondary" loading={target === meId} disabled={busy} onClick={() => removeMember(meId, LEAVE_ERRORS)}>Выйти из группы</Button>
+                <Button variant="danger-ghost" loading={target === meId} disabled={busy} onClick={() => setPendingId(meId)}>Выйти из группы</Button>
+            )}
+            {pendingId === meId && (
+                <ConfirmDialog title={`Выйти из группы «${chat.title}»?`} confirmLabel="Выйти" onConfirm={() => removeMember(meId, LEAVE_ERRORS)} onCancel={() => setPendingId(null)}>
+                    Вернуться можно только по приглашению владельца.
+                </ConfirmDialog>
+            )}
+            {pendingId !== null && pendingId !== meId && (
+                <ConfirmDialog title={`Убрать ${users[pendingId]?.name ?? ""} из группы?`} confirmLabel="Убрать" onConfirm={() => removeMember(pendingId, REMOVE_ERRORS)} onCancel={() => setPendingId(null)} />
             )}
             {actionError && <p className="group-manage__error" role="alert">{actionError}</p>}
         </div>
@@ -113,7 +124,7 @@ function GroupManage({ chatId }) {
         <>
             <Button variant="secondary" onClick={() => setOpen(true)}>Управление группой</Button>
             {open && (
-                <Dialog title="Управление группой" onClose={() => setOpen(false)}>
+                <Dialog title="Управление группой" initialFocus="title" onClose={() => setOpen(false)}>
                     <ManageContent chatId={chatId} />
                 </Dialog>
             )}

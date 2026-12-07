@@ -2,6 +2,7 @@ import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "./Dialog";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 const user = userEvent.setup({ advanceTimers: (ms) => { if (vi.isFakeTimers()) vi.advanceTimersByTime(ms); } });
 
@@ -112,5 +113,104 @@ describe("Dialog", () => {
         await user.click(action);
 
         expect(action).toHaveFocus();
+    });
+
+    test("initialFocus=\"title\": фокус на заголовке (tabIndex=-1), а не на первом элементе", () => {
+        render(
+            <Dialog title="Заголовок" initialFocus="title" onClose={() => {}}>
+                <button>Действие</button>
+            </Dialog>
+        );
+
+        const heading = screen.getByRole("heading", { name: "Заголовок" });
+        expect(heading).toHaveAttribute("tabindex", "-1");
+        expect(heading).toHaveFocus();
+    });
+
+    test("footer заменяет кнопку «Закрыть»", () => {
+        render(
+            <Dialog title="Заголовок" onClose={() => {}} footer={<button>Своя</button>}>
+                <p>Текст</p>
+            </Dialog>
+        );
+
+        expect(screen.getByRole("button", { name: "Своя" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Закрыть" })).not.toBeInTheDocument();
+    });
+});
+
+function StackHost({ onCloseOuter, onCloseInner }) {
+    const [inner, setInner] = useState(false);
+    return (
+        <Dialog title="Нижнее" onClose={onCloseOuter}>
+            <button onClick={() => setInner(true)}>Подтвердить</button>
+            {inner && (
+                <ConfirmDialog title="Верхнее" confirmLabel="Да" onConfirm={() => setInner(false)} onCancel={() => { onCloseInner(); setInner(false); }}>
+                    Пояснение
+                </ConfirmDialog>
+            )}
+        </Dialog>
+    );
+}
+
+describe("Dialog: стопка окон", () => {
+    test("Esc закрывает только верхнее окно, нижнее остаётся, фокус возвращается на кнопку-триггер", async () => {
+        const onCloseOuter = vi.fn();
+        const onCloseInner = vi.fn();
+        render(<StackHost onCloseOuter={onCloseOuter} onCloseInner={onCloseInner} />);
+        const trigger = screen.getByRole("button", { name: "Подтвердить" });
+        await user.click(trigger);
+
+        await user.keyboard("{Escape}");
+
+        expect(onCloseInner).toHaveBeenCalledTimes(1);
+        expect(onCloseOuter).not.toHaveBeenCalled();
+        expect(screen.queryByRole("dialog", { name: "Верхнее" })).not.toBeInTheDocument();
+        expect(screen.getByRole("dialog", { name: "Нижнее" })).toBeInTheDocument();
+        expect(trigger).toHaveFocus();
+    });
+
+    test("после закрытия верхнего Esc снова закрывает нижнее", async () => {
+        const onCloseOuter = vi.fn();
+        render(<StackHost onCloseOuter={onCloseOuter} onCloseInner={() => {}} />);
+        await user.click(screen.getByRole("button", { name: "Подтвердить" }));
+        await user.keyboard("{Escape}");
+
+        await user.keyboard("{Escape}");
+
+        expect(onCloseOuter).toHaveBeenCalledTimes(1);
+    });
+
+    test("Tab-ловушка верхнего окна держит фокус в нём", async () => {
+        render(<StackHost onCloseOuter={() => {}} onCloseInner={() => {}} />);
+        await user.click(screen.getByRole("button", { name: "Подтвердить" }));
+        const top = screen.getByRole("dialog", { name: "Верхнее" });
+
+        for (let i = 0; i < 5; i += 1) {
+            await user.tab();
+            expect(within(top).getAllByRole("button").some((el) => el.matches(":focus"))).toBe(true);
+        }
+    });
+});
+
+describe("ConfirmDialog", () => {
+    test("заголовок, пояснение, «Отмена» и кнопка подтверждения", async () => {
+        const onConfirm = vi.fn();
+        const onCancel = vi.fn();
+        render(<ConfirmDialog title="Выйти?" confirmLabel="Выйти" onConfirm={onConfirm} onCancel={onCancel}>Пояснение</ConfirmDialog>);
+
+        const dialog = screen.getByRole("dialog", { name: "Выйти?" });
+        expect(within(dialog).getByText("Пояснение")).toBeInTheDocument();
+        expect(within(dialog).getByRole("button", { name: "Отмена" })).toHaveFocus();
+        expect(within(dialog).queryByRole("button", { name: "Закрыть" })).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole("button", { name: "Выйти" }));
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+        await user.click(within(dialog).getByRole("button", { name: "Отмена" }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    test("кнопка подтверждения — danger", () => {
+        render(<ConfirmDialog title="Выйти?" confirmLabel="Выйти" onConfirm={() => {}} onCancel={() => {}} />);
+        expect(screen.getByRole("button", { name: "Выйти" })).toHaveClass("_danger");
     });
 });

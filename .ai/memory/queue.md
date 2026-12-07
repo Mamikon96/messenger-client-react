@@ -58,8 +58,10 @@
 - **FE-173 (P3)** Outbox повторяет отправку при ошибке формы ответа (`messages.js`, 3 лишних повтора); MINOR ревью FE-171. Подробности: `.ai/memory/backlog/FE-173.md`
 - **FE-176 (P3)** Причина зависаний Node-клиента Playwright в полном e2e (ревью FE-175). Подробности: `.ai/memory/backlog/FE-176.md`
 - **FE-06 (P2)** Тесты на долг по существующему коду, не покрытому FE-26…FE-45 (`Chat`, `Header`, `Messenger` и др.). Подробности: `.ai/memory/backlog/FE-06.md`
-- **FE-59 (P2)** Маршрутизация на `react-router` 7.x (FE-D31): сначала спросить пользователя, нужен ли роутер после FE-D38. Подробности: `.ai/memory/backlog/FE-59.md`
 - **FE-167 (P2)** Расход `qa-tester`: 48% cache read субагентов, ~36 вызовов на запуск; проверить бюджет 12 + 6n (аудит 2026-10-22). Подробности: `.ai/memory/backlog/FE-167.md`
+- **FE-183 (P1)** Эпик FE-177, B: общие кастомные хуки (слушатели, dismiss, debounce, thunk на mount, ошибки thunk). Подробности: `.ai/memory/backlog/FE-183.md`
+- **FE-184 (P1)** Эпик FE-177, C: примитивы `StatusMessage` и `InlineAlert` вместо 5 блоков состояний и 6 классов ошибок; стили ошибки `CreateGroup`. Подробности: `.ai/memory/backlog/FE-184.md`
+- **FE-185 (P1)** Эпик FE-177, C: `Tabs`, `IconButton` loading/danger, триггер `UserMenu` на Button, токены фокуса. Подробности: `.ai/memory/backlog/FE-185.md`
 - **FE-186 (P1)** Эпик FE-177, C: `ui/popover` для `UserMenu` и `ui/dialog-trigger` для `GroupManage`/`InviteMembers`. Подробности: `.ai/memory/backlog/FE-186.md`
 - **FE-187 (P1)** Эпик FE-177, C: `ListRow`, `Badge`, набор иконок `ui/icon`; захардкоженные размеры → токены. Подробности: `.ai/memory/backlog/FE-187.md`
 - **FE-188 (P1)** Эпик FE-177, D: разбор `messenger/components/dialog/Dialog.js` на хуки (`useChatScroll`, `useMessageComposer`) и компоненты. Подробности: `.ai/memory/backlog/FE-188.md`
@@ -73,3 +75,8 @@
 - **FE-195 (P2)** Конфиги вне `src/` (`eslint.config.js`, `vite.config.mjs`) — в списки кода для штампа приёмки и проверок памяти. Подробности: `.ai/memory/backlog/FE-195.md`
 - **FE-197 (P3)** Кнопка «Пригласить» показана в личном чате (`Dialog.js`). Подробности: `.ai/memory/backlog/FE-197.md`
 - **FE-196 (P2)** Хвост FE-181: `isValidMessage` в `responseShape.js`, нормализатор peer → пользователь вместо двух `flatMap`. Подробности: `.ai/memory/backlog/FE-196.md`
+- **FE-206 (P2)** Эпик FE-199: список чатов и поиск — плоские строки, время, бейдж, активный чат, кликабельные результаты, одна точка «Новый чат». Подробности: `.ai/memory/backlog/FE-206.md`
+- **FE-207 (P2)** Эпик FE-199: базовые компоненты (Button, Input, IconButton, Dialog, меню) и композер — «пилюля», «Отправить». Подробности: `.ai/memory/backlog/FE-207.md`
+- **FE-208 (P2)** Эпик FE-199: офлайн/переподключение, пустые состояния, экран входа, правила пароля, заголовок вкладки. Подробности: `.ai/memory/backlog/FE-208.md`
+- **FE-209 (P3)** Эпик FE-199: полировка — моушн, хардкод → токены, клавиатура, роли в «Управление группой». Подробности: `.ai/memory/backlog/FE-209.md`
+- **FE-199 (P1)** Эпик: редизайн «Мягкие слои» (FE-D64) и UX по дизайн-ревью FE-198; подзадачи FE-200…FE-209. Подробности: `.ai/memory/backlog/FE-199.md`

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { selectAuthUserId } from "../../../../reducers/auth";
-import { chatSelected, selectActiveChat } from "../../../../reducers/activeChatId";
-import { selectChatHistory, selectChatMembersCount, selectChatName, selectChatReadSeq } from "../../../../reducers/chats";
+import { selectActiveChat } from "../../../../reducers/activeChatId";
+import { selectChatHistory, selectChatReadSeq } from "../../../../reducers/chats";
 import { loadChatHistory, loadOlderMessages } from "../../../../reducers/chatHistory";
 import { draftChanged, selectDraft } from "../../../../reducers/drafts";
 import { selectChatOutbox } from "../../../../reducers/outbox";
@@ -14,8 +14,7 @@ import { Button } from "../../../ui/button/Button";
 import { Skeleton } from "../../../ui/skeleton/Skeleton";
 import { Input } from "../../../ui/input/Input";
 import MessageStatus from "./MessageStatus";
-import InviteMembers from "../invite/InviteMembers";
-import GroupManage from "../group-manage/GroupManage";
+import DialogHeader from "./DialogHeader";
 import { useReadReceipts } from "../../useReadReceipts";
 
 // Расстояние в пикселях от края ленты, в пределах которого пользователь считается «у края»: у низа — следуем за новыми, у верха — подкачиваем старые.
@@ -30,24 +29,12 @@ const SKELETON_BUBBLES = [
     { own: false, width: "35%" },
 ];
 
-// «1 участник», «2 участника», «5 участников», «11 участников»: форма по последним цифрам числа.
-const membersLabel = (count) => {
-    const lastTwo = count % 100;
-    const last = count % 10;
-    if (lastTwo >= 11 && lastTwo <= 14) return `${count} участников`;
-    if (last === 1) return `${count} участник`;
-    if (last >= 2 && last <= 4) return `${count} участника`;
-    return `${count} участников`;
-}
-
 function Dialog() {
     const activeChat = useSelector(selectActiveChat);
     const userId = useSelector(selectAuthUserId);
     const chatId = activeChat?.id;
     const chatMessages = useSelector((state) => selectChatMessages(state, chatId));
     const outbox = useSelector((state) => selectChatOutbox(state, chatId));
-    const chatName = useSelector((state) => selectChatName(state, chatId));
-    const membersCount = useSelector((state) => selectChatMembersCount(state, chatId));
     const readSeq = useSelector((state) => selectChatReadSeq(state, chatId));
     const history = useSelector((state) => selectChatHistory(state, chatId));
     const historyStatus = history?.status;
@@ -149,15 +136,7 @@ function Dialog() {
 
     return (
         <div className="dialog">
-            <div className="dialog__header">
-                <Button variant="ghost" className="dialog__back" onClick={() => dispatch(chatSelected(null))}>Назад</Button>
-                <div className="dialog__header-title">
-                    {chatName}
-                </div>
-                {membersCount !== null && <div className="dialog__header-meta">{membersLabel(membersCount)}</div>}
-                {hasChat && <InviteMembers chatId={chatId} />}
-                {hasChat && <GroupManage chatId={chatId} />}
-            </div>
+            <DialogHeader chatId={chatId} />
             {historyStatus === "loading" && <div className="dialog__status" role="status">Загрузка сообщений…</div>}
             {historyStatus === "failed" && (
                 <div className="dialog__status" role="alert">

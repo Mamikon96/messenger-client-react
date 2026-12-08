@@ -5,6 +5,7 @@ function Header() {
     return (
         <header className="header">
             <Actions></Actions>
+            <span className="header__title">Messenger</span>
         </header>
     );
 }

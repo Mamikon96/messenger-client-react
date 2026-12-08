@@ -1,10 +1,45 @@
 .App {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   background-color: var(--color-bg);
   overflow: hidden;
+}
+
+/* Экран мессенджера (FE-D66): строки — баннер, шапки (--size-header), панели; колонки — список и диалог. */
+.App._messenger {
+  display: grid;
+  grid-template-columns: var(--size-sidebar) minmax(0, 1fr);
+  grid-template-rows: auto var(--size-header) minmax(0, 1fr);
+  background-color: var(--color-chat-bg);
+}
+
+.App._messenger > .header {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+/* Запасной экран при сбое мессенджера занимает область под шапкой. */
+.App._messenger > .error-boundary {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+/* Ниже 768px показывается одна панель: при открытом чате шапка списка скрыта, пока отрисован мессенджер (при сбое меню остаётся). */
+@media (max-width: 767px) {
+  .App._messenger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .App._messenger > .header {
+    border-right: none;
+  }
+
+  .App._messenger._chat-open:has(> .messenger) > .header {
+    display: none;
+  }
 }
 
 .App__status {

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Button } from "../../../ui/button/Button";
 import { ConfirmDialog } from "../../../ui/dialog/ConfirmDialog";
 import { Dialog } from "../../../ui/dialog/Dialog";
+import { IconButton } from "../../../ui/icon-button/IconButton";
 import { Input } from "../../../ui/input/Input";
 import { removeChatMember, renameChat, selectChatById, selectIsChatOwner, selectIsGroupMember, selectManagingTarget } from "../../../../reducers/chats";
 import { selectAuthUserId } from "../../../../reducers/auth";
@@ -113,6 +114,14 @@ function ManageContent({ chatId }) {
     );
 }
 
+const GroupIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+);
+
 // Кнопка «Управление группой» (участнику группы) и окно управления.
 function GroupManage({ chatId }) {
     const isMember = useSelector((state) => selectIsGroupMember(state, chatId));
@@ -122,7 +131,9 @@ function GroupManage({ chatId }) {
 
     return (
         <>
-            <Button variant="secondary" onClick={() => setOpen(true)}>Управление группой</Button>
+            <IconButton label="Управление группой" onClick={() => setOpen(true)}>
+                <GroupIcon />
+            </IconButton>
             {open && (
                 <Dialog title="Управление группой" initialFocus="title" onClose={() => setOpen(false)}>
                     <ManageContent chatId={chatId} />

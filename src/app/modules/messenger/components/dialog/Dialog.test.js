@@ -325,6 +325,16 @@ describe('Dialog: история серверного чата', () => {
     expect(screen.getByText('Боб', { selector: '.dialog__header-title' })).toBeInTheDocument();
   });
 
+  it('в шапке чата — аватар чата (инициалы названия у группы)', async () => {
+    chatsApi.fetchChat.mockResolvedValue(groupDto);
+    chatsApi.fetchMessages.mockResolvedValue(withHasMore([]));
+
+    renderServerChat();
+
+    expect(await screen.findByText('2 участника')).toBeInTheDocument();
+    expect(screen.getByText('К')).toBeInTheDocument();
+  });
+
   it('в группе под названием — число участников; пока состав неизвестен, счётчика нет', async () => {
     let release;
     chatsApi.fetchChat.mockImplementation(() => new Promise((resolve) => { release = () => resolve(groupDto); }));

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Button } from "../../../ui/button/Button";
+import { IconButton } from "../../../ui/icon-button/IconButton";
 import { Dialog } from "../../../ui/dialog/Dialog";
 import PeopleSearch from "../people-search/PeopleSearch";
 import { useUserSearch } from "../../useUserSearch";
@@ -16,6 +16,14 @@ const INVITE_ERRORS = {
 const InviteIcon = () => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 5v14M5 12h14" />
+    </svg>
+);
+
+const AddPersonIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M19 8v6M22 11h-6" />
     </svg>
 );
 
@@ -63,7 +71,9 @@ function InviteMembers({ chatId }) {
 
     return (
         <>
-            <Button variant="secondary" onClick={() => setOpen(true)}>Пригласить</Button>
+            <IconButton label="Пригласить" onClick={() => setOpen(true)}>
+                <AddPersonIcon />
+            </IconButton>
             {open && (
                 <Dialog title="Пригласить в группу" onClose={() => setOpen(false)}>
                     <InviteSearch chatId={chatId} />

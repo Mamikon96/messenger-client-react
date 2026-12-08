@@ -1,30 +1,24 @@
-.messenger {
-    height: 90vh;
-    width: 100%;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+/* Коробку раскладки строит App (FE-D66): Messenger и его обёртка не создают своих блоков, панели встают в ячейки сетки App. */
+.messenger,
+.messenger__panels {
+    display: contents;
     font-size: var(--font-size-md);
     color: var(--color-text);
 }
 
-.messenger__panels {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    justify-content: space-around;
+.messenger > .realtime-banner {
+    grid-column: 1 / -1;
+    grid-row: 1;
 }
 
 /* Ниже 768px показывается одна панель: список (чат не выбран) или диалог (чат выбран). */
 @media (max-width: 767px) {
-    .messenger__panels > .chats,
-    .messenger__panels > .dialog {
-        width: 100%;
+    .messenger__panels > .chats {
+        border-right: none;
     }
 
-    .messenger__panels:not(._chat-open) > .dialog,
-    .messenger__panels._chat-open > .chats {
+    .App:not(._chat-open) .messenger__panels > .dialog,
+    .App._chat-open .messenger__panels > .chats {
         display: none;
     }
 }

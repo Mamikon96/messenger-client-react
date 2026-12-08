@@ -6,12 +6,14 @@ import Login from './app/modules/login/Login';
 import Messenger from './app/modules/messenger/Messenger';
 import { Button } from './app/modules/ui/button/Button';
 import ErrorBoundary from './app/modules/ui/error-boundary/ErrorBoundary';
+import { selectActiveChatId } from './app/reducers/activeChatId';
 import { checkSession, selectAuthStatus, selectAuthUserId } from './app/reducers/auth';
 
 function App() {
   const dispatch = useDispatch();
   const status = useSelector(selectAuthStatus);
   const userId = useSelector(selectAuthUserId);
+  const chatOpen = useSelector(selectActiveChatId) !== null;
   useEffect(() => {
     const request = dispatch(checkSession());
     return () => request.abort();
@@ -51,7 +53,10 @@ function App() {
     }
   };
 
-  return <div className="App">{renderContent()}</div>;
+  // Экран мессенджера — сетка App: шапка колонки списка вне границы ошибок, панели Messenger встают в ячейки (FE-D66).
+  const classes = ["App", status === "authenticated" && "_messenger", chatOpen && "_chat-open"].filter(Boolean).join(" ");
+
+  return <div className={classes} data-testid="app">{renderContent()}</div>;
 }
 
 export default App;

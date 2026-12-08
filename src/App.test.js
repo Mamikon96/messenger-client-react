@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import App from './App';
+import activeChatIdReducer, { chatSelected } from './app/reducers/activeChatId';
 import authReducer, { sessionClosed, userSwitched } from './app/reducers/auth';
 import * as authApi from './app/services/authApi';
 
@@ -22,7 +23,7 @@ vi.mock('./app/modules/messenger/Messenger', () => ({
 const user = { id: '1', login: 'ann', firstName: 'Ann', lastName: '', name: 'Ann', avatarUrl: '' };
 
 const renderApp = (wrapper = ({ children }) => children) => {
-  const store = configureStore({ reducer: { auth: authReducer } });
+  const store = configureStore({ reducer: { auth: authReducer, activeChatId: activeChatIdReducer } });
   const Wrapper = wrapper;
   const view = render(
     <Provider store={store}>
@@ -50,6 +51,28 @@ describe('App: смена пользователя', () => {
     });
 
     await waitFor(() => expect(mockMessengerMounts).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('App: раскладка мессенджера', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('шапка и мессенджер — в одной сетке; открытый чат помечает её _chat-open', async () => {
+    authApi.fetchSession.mockResolvedValue(user);
+    const { store } = renderApp();
+    expect(await screen.findByText('messenger')).toBeInTheDocument();
+
+    const grid = screen.getByTestId('app');
+    expect(grid).toHaveClass('_messenger');
+    expect(grid).not.toHaveClass('_chat-open');
+    expect(grid).toContainElement(screen.getByText('header'));
+
+    act(() => {
+      store.dispatch(chatSelected('c1'));
+    });
+    expect(grid).toHaveClass('_chat-open');
   });
 });
 

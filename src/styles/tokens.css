@@ -61,6 +61,8 @@
   --control-height-md: 36px;
   --control-height-lg: 48px;
   --size-card-sm: 380px;
+  --size-header: 56px;
+  --size-sidebar: clamp(280px, 30vw, 380px);
 
   /* Радиусы */
   --radius-sm: 8px;

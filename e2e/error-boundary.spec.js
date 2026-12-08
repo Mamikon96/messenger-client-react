@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { login, userMenuButton } = require('./helpers/auth');
+const { login, MOCK_USER_NAME, sessionUserId, userMenuButton } = require('./helpers/auth');
+const { BOB } = require('./helpers/people');
 
 // Ошибка рендера вызывается в самом тесте, без тестовых хуков в коде приложения: данные проходят проверку формы API,
 // а маркерное слово имени заставляет Array.from (инициалы в Avatar) бросить исключение.
@@ -39,6 +40,39 @@ test('[UC-UI-03] ошибка в мессенджере: сообщение и �
 
   await expect(fallback(page)).toHaveCount(0);
   await expect(page.getByLabel('Поиск людей')).toBeVisible();
+});
+
+test('[UC-UI-03] сбой при открытом чате на узком экране: меню пользователя на месте, сообщение в окне', async ({ page }) => {
+  await page.addInitScript(breakArrayFromOnVictim);
+  await page.route(/\/api\/chats(\/|\?|$)/, async (route) => {
+    const parts = new URL(route.request().url()).pathname.split('/').filter(Boolean);
+    if (parts.length === 2) return route.fulfill({ json: [{ id: 'g1', type: 'group', title: 'Команда', lastSeq: 0, lastMessage: null, unreadCount: 0 }] });
+    if (parts.length === 3) {
+      const members = [
+        { userId: await sessionUserId(page), name: MOCK_USER_NAME, avatarUrl: '', role: 'owner' },
+        { userId: BOB.id, name: BOB.name, avatarUrl: '', role: 'member' },
+      ];
+      return route.fulfill({ json: { id: 'g1', type: 'group', title: 'Команда', lastSeq: 0, members } });
+    }
+    if (parts[3] === 'messages') return route.fulfill({ json: { messages: [], hasMore: false } });
+    return route.fulfill({ status: 404, json: { error: { code: 'not_found' } } });
+  });
+  await login(page);
+  await page.route(/\/api\/users(\?|$)/, (route) =>
+    route.fulfill({ json: [{ id: 'u-broken', name: BROKEN_NAME, avatarUrl: '' }] }));
+
+  await page.locator('.chat', { hasText: 'Команда' }).click();
+  await expect(page.locator('.dialog__header').getByText('2 участника')).toBeVisible();
+  await page.getByLabel('Поиск людей').fill('Бо');
+  await expect(fallback(page)).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+
+  await expect(userMenuButton(page)).toBeVisible();
+  const menu = await userMenuButton(page).boundingBox();
+  const box = await fallback(page).boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(menu.y + menu.height);
+  expect(box.y + box.height).toBeLessThanOrEqual(812);
 });
 
 test('[UC-UI-03] ошибка на корне: сообщение и «Перезагрузить страницу» вместо белого экрана', async ({ page }) => {

@@ -5,6 +5,7 @@ import { logout, selectAuthUser } from "../../../../reducers/auth";
 import { pauseRealtime, resumeRealtime, selectRealtimeStatus } from "../../../../reducers/realtime";
 import { Avatar } from "../../../ui/avatar/Avatar";
 import { Button } from "../../../ui/button/Button";
+import { VisuallyHidden } from "../../../ui/visually-hidden/VisuallyHidden";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 export const UserMenu = () => {
@@ -75,7 +76,7 @@ export const UserMenu = () => {
                 <span aria-hidden="true">
                     <Avatar size="sm" id={user?.id} name={user?.name} src={user?.avatarUrl} />
                 </span>
-                <span className="user-menu__name">{user?.name}</span>
+                <VisuallyHidden>{user?.name}</VisuallyHidden>
             </button>
             {isOpen && (
                 <div id={dropdownId} className="user-menu__dropdown">

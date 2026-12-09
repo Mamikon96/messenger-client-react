@@ -340,3 +340,40 @@ test('[UC-MSG-04] сбой подкачки: сообщение и «Повто�
   await expect(page.locator('.dialog__message')).toHaveCount(100);
   await expect(page.getByText('Не удалось загрузить старые сообщения.')).toHaveCount(0);
 });
+
+// Лента из 60 чужих сообщений, из них 30 непрочитанных: граница — seq 31.
+const openLongUnreadChat = async (page, unreadCount) => {
+  const history = Array.from({ length: 60 }, (_, index) => message('g1', index + 1, 'u-bob', `Сообщение ${index + 1}`));
+  await mockServer(page, {
+    messagesHandler: (route) => route.fulfill({ json: { messages: history, hasMore: false } }),
+  });
+  await page.route('**/api/chats', (route) => route.fulfill({
+    json: [{ ...SERVER_CHATS[0], lastSeq: 60, lastMessage: history[59], unreadCount }],
+  }));
+  await login(page);
+  await page.locator('.chat', { hasText: 'Команда' }).click();
+};
+
+test('[UC-MSG-04] открытие чата с непрочитанными: лента встаёт на метку «Новые сообщения», кнопка «вниз» ведёт к последнему', async ({ page }) => {
+  await openLongUnreadChat(page, 30);
+
+  const marker = page.getByTestId('unread-marker');
+  await expect(marker).toHaveText('Новые сообщения');
+  await expect(marker).toBeInViewport();
+  await expect(page.locator('.dialog__message', { hasText: /^Сообщение 31\d{2}:\d{2}$/ })).toBeInViewport();
+  await expect(page.locator('.dialog__message', { hasText: /^Сообщение 60\d{2}:\d{2}$/ })).not.toBeInViewport();
+
+  await page.getByRole('button', { name: 'Вниз' }).click();
+
+  await expect(page.locator('.dialog__message', { hasText: /^Сообщение 60\d{2}:\d{2}$/ })).toBeInViewport();
+  await expect(page.getByRole('button', { name: /^Вниз/ })).toHaveCount(0);
+  await expect(marker).toHaveCount(1);
+});
+
+test('[UC-MSG-04] чат без непрочитанных открывается внизу, метки и кнопки «вниз» нет', async ({ page }) => {
+  await openLongUnreadChat(page, 0);
+
+  await expect(page.locator('.dialog__message', { hasText: /^Сообщение 60\d{2}:\d{2}$/ })).toBeInViewport();
+  await expect(page.getByTestId('unread-marker')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Вниз/ })).toHaveCount(0);
+});

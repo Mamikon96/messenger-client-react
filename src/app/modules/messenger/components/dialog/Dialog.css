@@ -82,6 +82,43 @@
     font-size: var(--font-size-sm);
 }
 
+/* Метка «Новые сообщения»: полоса на всю ширину ленты с акцентным текстом. */
+.dialog__unread-marker {
+    margin: var(--space-3) calc(-1 * var(--space-2)) var(--space-1);
+    padding: 2px var(--space-3);
+    background-color: var(--color-surface-2);
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    text-align: center;
+}
+
+/* Кнопка «вниз» над полем ввода; бейдж — число пропущенных чужих сообщений. */
+.dialog .dialog__scroll-down {
+    position: absolute;
+    right: var(--space-3);
+    bottom: 80px;
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-xs);
+    border: 1px solid var(--color-border);
+}
+
+.dialog__scroll-down-badge {
+    position: absolute;
+    top: -8px;
+    right: -4px;
+    min-width: 20px;
+    padding: 0 var(--space-1);
+    box-sizing: border-box;
+    border-radius: var(--radius-full);
+    background-color: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: 20px;
+    text-align: center;
+}
+
 .dialog__row {
     display: flex;
     align-items: flex-end;

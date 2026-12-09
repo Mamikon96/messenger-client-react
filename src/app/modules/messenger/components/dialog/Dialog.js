@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { selectAuthUserId } from "../../../../reducers/auth";
 import { selectActiveChat } from "../../../../reducers/activeChatId";
@@ -15,6 +15,7 @@ import { Button } from "../../../ui/button/Button";
 import { Skeleton } from "../../../ui/skeleton/Skeleton";
 import { Avatar, avatarHue } from "../../../ui/avatar/Avatar";
 import { Input } from "../../../ui/input/Input";
+import { IconButton } from "../../../ui/icon-button/IconButton";
 import MessageStatus from "./MessageStatus";
 import DialogHeader from "./DialogHeader";
 import { useReadReceipts } from "../../useReadReceipts";
@@ -30,6 +31,26 @@ const SKELETON_BUBBLES = [
     { own: true, width: "50%" },
     { own: false, width: "35%" },
 ];
+
+const DownIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 5v14M19 12l-7 7-7-7" />
+    </svg>
+);
+
+// Seq первого непрочитанного чужого сообщения: идём с конца по загруженным чужим сообщениям (свои в unreadCount не входят).
+// Если загружено меньше непрочитанных, берём самое раннее загруженное чужое. Нет непрочитанных — null.
+function findFirstUnreadSeq(messages, userId, unreadCount) {
+    let seq = null;
+    let left = unreadCount;
+    for (let index = messages.length - 1; index >= 0 && left > 0; index -= 1) {
+        if (messages[index].senderId !== userId) {
+            seq = messages[index].seq;
+            left -= 1;
+        }
+    }
+    return seq;
+}
 
 // Одна строка ленты: разделитель дня (если день начинается здесь), слот аватара (только группа, чужие), пузырь и подпись сбоя под ним.
 // Аватар виден у последнего сообщения серии, у остальных слот пуст, чтобы пузыри стояли в одну колонку.
@@ -89,6 +110,11 @@ function Dialog() {
     const snapshotRef = useRef(null);
     const emptyRef = useRef(null);
     const hadChatRef = useRef(false);
+    const markerRef = useRef(null);
+    // Метка «Новые сообщения»: граница замораживается при первой загрузке истории открытого чата и держится, пока чат открыт.
+    const [unreadMarker, setUnreadMarker] = useState({ chatId: null, seq: null });
+    // Лента не у низа: null — у низа, число — max seq на момент ухода от низа; чужие сообщения после него считаются «пропущенными».
+    const [awaySeq, setAwaySeq] = useState(null);
 
     // Лента — подтверждённые сообщения, затем очередь отправки; серии и границы дней считаются по всему списку.
     const marks = useMemo(() => markSeries([...chatMessages, ...outbox]), [chatMessages, outbox]);
@@ -120,6 +146,12 @@ function Dialog() {
     const lastIsOwn = lastMessage?.senderId === userId;
     const canLoadOlder = historyStatus === "succeeded" && hasMore && olderStatus !== "loading" && olderStatus !== "failed";
 
+    if (historyStatus === "succeeded" && unreadMarker.chatId !== chatId) {
+        setUnreadMarker({ chatId, seq: findFirstUnreadSeq(chatMessages, userId, activeChat.unreadCount) });
+    }
+    const markerSeq = unreadMarker.chatId === chatId ? unreadMarker.seq : null;
+    const missedCount = awaySeq === null ? 0 : chatMessages.filter((item) => item.seq > awaySeq && item.senderId !== userId).length;
+
     const notifyRead = useReadReceipts({ chatId, lastSeq, enabled: hasChat && !activeChat.local && historyStatus === "succeeded", atBottomRef });
 
     // Позиция ленты после изменения содержимого: вниз — при смене чата, первой загрузке, своём сообщении и если читали у низа;
@@ -133,14 +165,21 @@ function Dialog() {
         const grew = prev && (count > prev.count || outbox.length > prev.outboxCount);
         // Подтверждение отправленного (элемент уходит из outbox, сообщение появляется) не прокручивает: к низу лента ушла при постановке в очередь.
         const own = prev && (outbox.length > prev.outboxCount || (lastSeq > (prev.lastSeq ?? 0) && lastIsOwn && outbox.length >= prev.outboxCount));
-        if (!prev || prev.chatId !== chatId || prev.historyStatus !== historyStatus || own || (grew && !prepended && atBottomRef.current)) {
+        const reset = !prev || prev.chatId !== chatId || prev.historyStatus !== historyStatus;
+        if (reset && markerSeq !== null && markerRef.current) {
+            // Первая загрузка с непрочитанными: метка наверху окна; если ниже мало содержимого, браузер ограничит прокрутку низом.
+            content.scrollTop = markerRef.current.getBoundingClientRect().top - content.getBoundingClientRect().top + content.scrollTop;
+            atBottomRef.current = content.scrollHeight - content.scrollTop - content.clientHeight <= EDGE_THRESHOLD;
+            setAwaySeq(atBottomRef.current ? null : lastSeq ?? 0);
+        } else if (reset || own || (grew && !prepended && atBottomRef.current)) {
             content.scrollTop = content.scrollHeight;
             atBottomRef.current = true;
+            setAwaySeq(null);
         } else if (prepended) {
             content.scrollTop += content.scrollHeight - prev.scrollHeight;
         }
         snapshotRef.current = { chatId, historyStatus, firstSeq, lastSeq, count, outboxCount: outbox.length, scrollHeight: content.scrollHeight };
-    }, [chatId, historyStatus, firstSeq, lastSeq, lastIsOwn, chatMessages.length, outbox.length]);
+    }, [chatId, historyStatus, firstSeq, lastSeq, lastIsOwn, chatMessages.length, outbox.length, markerSeq]);
 
     // Лента короче окна не прокручивается, и событие scroll не придёт: подкачиваем, пока история не заполнит окно.
     useEffect(() => {
@@ -151,8 +190,18 @@ function Dialog() {
     const handleScroll = (event) => {
         const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
         atBottomRef.current = scrollHeight - scrollTop - clientHeight <= EDGE_THRESHOLD;
+        setAwaySeq((current) => (atBottomRef.current ? null : current ?? lastSeq ?? 0));
         if (atBottomRef.current) notifyRead();
         if (canLoadOlder && scrollTop <= EDGE_THRESHOLD) dispatch(loadOlderMessages(chatId));
+    }
+
+    const scrollToBottom = () => {
+        const content = contentRef.current;
+        content.scrollTop = content.scrollHeight;
+        atBottomRef.current = true;
+        setAwaySeq(null);
+        notifyRead();
+        inputRef.current?.focus();
     }
 
     // Повтор отправки с клавиатуры: кнопка исчезает вместе со статусом failed, фокус переводим в поле ввода, чтобы он не ушёл на body.
@@ -216,12 +265,27 @@ function Dialog() {
                     }
                     const own = item.senderId === userId;
                     return (
-                        <MessageRow key={item.seq} mark={mark} own={own} author={users[item.senderId]} showAuthors={showAuthors}>
-                            {showStatus && own && <MessageStatus status={typeof readSeq === "number" && item.seq <= readSeq ? "read" : "sent"} />}
-                        </MessageRow>
+                        <Fragment key={item.seq}>
+                            {item.seq === markerSeq && (
+                                <div className="dialog__unread-marker" role="separator" aria-label="Новые сообщения" data-testid="unread-marker" ref={markerRef}>Новые сообщения</div>
+                            )}
+                            <MessageRow mark={mark} own={own} author={users[item.senderId]} showAuthors={showAuthors}>
+                                {showStatus && own && <MessageStatus status={typeof readSeq === "number" && item.seq <= readSeq ? "read" : "sent"} />}
+                            </MessageRow>
+                        </Fragment>
                     );
                 })}
             </div>
+            {awaySeq !== null && (
+                <IconButton
+                    label={missedCount > 0 ? `Вниз, новых сообщений: ${missedCount}` : "Вниз"}
+                    className="dialog__scroll-down"
+                    onClick={scrollToBottom}
+                >
+                    <DownIcon />
+                    {missedCount > 0 && <span className="dialog__scroll-down-badge" data-testid="scroll-down-badge">{missedCount}</span>}
+                </IconButton>
+            )}
             <div className="dialog__footer">
                 {tooLong && <p id="dialog-counter" className="dialog__counter" role="alert">{length} / {MAX_MESSAGE_LENGTH}</p>}
                 <Input

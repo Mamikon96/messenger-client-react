@@ -59,11 +59,6 @@
 - **FE-176 (P3)** Причина зависаний Node-клиента Playwright в полном e2e (ревью FE-175). Подробности: `.ai/memory/backlog/FE-176.md`
 - **FE-06 (P2)** Тесты на долг по существующему коду, не покрытому FE-26…FE-45 (`Chat`, `Header`, `Messenger` и др.). Подробности: `.ai/memory/backlog/FE-06.md`
 - **FE-167 (P2)** Расход `qa-tester`: 48% cache read субагентов, ~36 вызовов на запуск; проверить бюджет 12 + 6n (аудит 2026-10-22). Подробности: `.ai/memory/backlog/FE-167.md`
-- **FE-183 (P1)** Эпик FE-177, B: общие кастомные хуки (слушатели, dismiss, debounce, thunk на mount, ошибки thunk). Подробности: `.ai/memory/backlog/FE-183.md`
-- **FE-184 (P1)** Эпик FE-177, C: примитивы `StatusMessage` и `InlineAlert` вместо 5 блоков состояний и 6 классов ошибок; стили ошибки `CreateGroup`. Подробности: `.ai/memory/backlog/FE-184.md`
-- **FE-185 (P1)** Эпик FE-177, C: `Tabs`, `IconButton` loading/danger, триггер `UserMenu` на Button, токены фокуса. Подробности: `.ai/memory/backlog/FE-185.md`
-- **FE-186 (P1)** Эпик FE-177, C: `ui/popover` для `UserMenu` и `ui/dialog-trigger` для `GroupManage`/`InviteMembers`. Подробности: `.ai/memory/backlog/FE-186.md`
-- **FE-187 (P1)** Эпик FE-177, C: `ListRow`, `Badge`, набор иконок `ui/icon`; захардкоженные размеры → токены. Подробности: `.ai/memory/backlog/FE-187.md`
 - **FE-188 (P1)** Эпик FE-177, D: разбор `messenger/components/dialog/Dialog.js` на хуки (`useChatScroll`, `useMessageComposer`) и компоненты. Подробности: `.ai/memory/backlog/FE-188.md`
 - **FE-189 (P1)** Эпик FE-177, D: чистка `Login`, `UserMenu`, `GroupManage`, `Chats`, `CreateGroup`; удалить пустой `modules/form/`. Подробности: `.ai/memory/backlog/FE-189.md`
 - **FE-190 (P1)** Эпик FE-177, E: инфраструктура TypeScript (`allowJs`, `tsc` в приёмке, typescript-eslint), перевод `services/` и `reducers/`. Подробности: `.ai/memory/backlog/FE-190.md`
@@ -84,3 +79,4 @@
 - **FE-211 (P3)** Селектор аватара чата `selectChatAvatar` вместо копии правила в `Chat.js` и `DialogHeader.js` (ревью FE-203). Подробности: `.ai/memory/backlog/FE-211.md`
 - **FE-213 (P2)** Вкладка A не замечает смену пользователя во вкладке B на запросах только на чтение (QA-2 из FE-204, UC-SESSION-09). Подробности: `.ai/memory/backlog/FE-213.md`
 - **FE-214 (P3)** Мелочи из QA FE-204: порядок чатов (новый из поиска, чат с новым сообщением), фокус после «Назад». Подробности: `.ai/memory/backlog/FE-214.md`
+- **FE-215 (P3)** Метка «Новые сообщения»: граница считается по первому рендеру `succeeded`, возможен устаревший кэш при A→B→A (ревью FE-212). Подробности: `.ai/memory/backlog/FE-215.md`

@@ -9,7 +9,7 @@ import { rootReducer } from '../../../../store';
 import { ApiError } from '../../../../services/apiClient';
 import { checkSession } from '../../../../reducers/auth';
 import { chatSelected } from '../../../../reducers/activeChatId';
-import { chatReceived, fetchChats, selectChatById, selectChats } from '../../../../reducers/chats';
+import { chatReceived, fetchChats, markChatRead, selectChatById, selectChats } from '../../../../reducers/chats';
 import { chatRemoved, messageAdded } from '../../../../reducers/messageEvents';
 import { selectChatMessages, sendMessage } from '../../../../reducers/messages';
 
@@ -892,6 +892,10 @@ describe('Dialog: отметка о прочтении (FE-43)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     setVisibility('visible');
+    // Метка «Новые сообщения» лежит ниже окна: лента прокручивается к низу.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
+      return { top: this.dataset.testid === 'unread-marker' ? 1000 : 0 };
+    });
     descriptors.scrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
     descriptors.clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
     Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
@@ -909,6 +913,7 @@ describe('Dialog: отметка о прочтении (FE-43)', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
     vi.resetAllMocks();
     delete document.visibilityState;
@@ -1301,5 +1306,199 @@ describe('Dialog: пузыри, серии, время и разделители
     expect(row).toContainElement(retry);
     expect(retry).toHaveTextContent('Не отправлено · Повторить');
     expect(bubble.compareDocumentPosition(retry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('Dialog: метка «Новые сообщения» и кнопка «вниз» (FE-212)', () => {
+  const msg = (seq, senderId = 'u2') => ({ chatId: 'g1', seq, senderId, clientId: `k${seq}`, body: `m${seq}`, createdAt: '2026-10-15T10:00:00.000Z' });
+  const groupDto = { id: 'g1', type: 'group', title: 'Команда', lastSeq: 5, members: [{ userId: 'u2', name: 'Боб', avatarUrl: '', role: 'member' }] };
+  const descriptors = {};
+  const log = () => screen.getByRole('log', { name: 'Сообщения' });
+  const marker = () => screen.queryByTestId('unread-marker');
+  // Метка стоит перед сообщением с этим текстом и после предыдущего.
+  const expectMarkerBetween = (before, after) => {
+    expect(marker().compareDocumentPosition(screen.getByText(before)) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(marker().compareDocumentPosition(screen.getByText(after)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  };
+  const downButton = () => screen.queryByRole('button', { name: /^Вниз/ });
+
+  // jsdom не считает раскладку: высота ленты — 100px на сообщение, окно — 200px.
+  beforeEach(() => {
+    descriptors.scrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
+    descriptors.clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+      configurable: true,
+      get() {
+        return this.getAttribute('role') === 'log' ? within(this).queryAllByRole('article').length * 100 : 0;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+      configurable: true,
+      get() {
+        return this.getAttribute('role') === 'log' ? 200 : 0;
+      },
+    });
+  });
+
+  afterEach(() => {
+    vi.resetAllMocks();
+    for (const key of ['scrollHeight', 'clientHeight']) {
+      if (descriptors[key]) Object.defineProperty(HTMLElement.prototype, key, descriptors[key]);
+      else delete HTMLElement.prototype[key];
+    }
+  });
+
+  // По умолчанию: m1, m2, m3 чужие, m4 своё, m5 чужое; непрочитанных чужих — 3 (m2, m3, m5).
+  const open = async ({ unreadCount = 3, messages = [msg(1), msg(2), msg(3), msg(4, 'u1'), msg(5)] } = {}) => {
+    chatsApi.fetchChat.mockResolvedValue(groupDto);
+    chatsApi.fetchMessages.mockResolvedValue(withHasMore(messages));
+    chatsApi.postRead.mockResolvedValue(null);
+    const store = configureStore({ reducer: rootReducer });
+    store.dispatch(checkSession.fulfilled(user, 'req'));
+    store.dispatch(fetchChats.pending('req'));
+    store.dispatch(fetchChats.fulfilled([{ id: 'g1', type: 'group', title: 'Команда', lastSeq: 5, lastMessage: null, unreadCount }], 'req'));
+    render(
+      <Provider store={store}>
+        <Dialog />
+      </Provider>
+    );
+    act(() => {
+      store.dispatch(chatSelected('g1'));
+    });
+    await screen.findByText(`m${messages[messages.length - 1].seq}`);
+    return { store };
+  };
+
+  const scrollTo = (top) => {
+    log().scrollTop = top;
+    fireEvent.scroll(log());
+  };
+
+  it('метка стоит перед первым непрочитанным чужим сообщением: свои сообщения в unreadCount не входят', async () => {
+    await open();
+
+    expect(marker()).toHaveTextContent('Новые сообщения');
+    expect(screen.getByRole('separator', { name: 'Новые сообщения' })).toBe(marker());
+    expectMarkerBetween('m1', 'm2');
+  });
+
+  it('непрочитанных нет — метки нет', async () => {
+    await open({ unreadCount: 0 });
+
+    expect(marker()).not.toBeInTheDocument();
+  });
+
+  it('метка остаётся, когда чат прочитан и unreadCount обнулился', async () => {
+    const { store } = await open();
+
+    act(() => {
+      store.dispatch(markChatRead.fulfilled(null, 'req', { chatId: 'g1', seq: 5 }));
+    });
+
+    expect(selectChatById(store.getState(), 'g1').unreadCount).toBe(0);
+    expectMarkerBetween('m1', 'm2');
+  });
+
+  it('метка не сдвигается, когда приходит новое сообщение', async () => {
+    const { store } = await open();
+
+    act(() => {
+      store.dispatch(messageAdded(msg(6)));
+    });
+
+    expect(await screen.findByText('m6')).toBeInTheDocument();
+    expectMarkerBetween('m1', 'm2');
+  });
+
+  it('лента у низа: кнопки «вниз» нет', async () => {
+    await open({ unreadCount: 0 });
+
+    expect(downButton()).not.toBeInTheDocument();
+  });
+
+  it('прокрутили вверх: кнопка «вниз» без бейджа; каждое чужое сообщение увеличивает счётчик, своё прокручивает вниз', async () => {
+    const { store } = await open({ unreadCount: 0 });
+    scrollTo(0);
+
+    expect(downButton()).toHaveAccessibleName('Вниз');
+    expect(screen.queryByTestId('scroll-down-badge')).not.toBeInTheDocument();
+
+    act(() => {
+      store.dispatch(messageAdded(msg(6)));
+    });
+    await screen.findByText('m6');
+    act(() => {
+      store.dispatch(messageAdded(msg(7)));
+    });
+
+    expect(screen.getByTestId('scroll-down-badge')).toHaveTextContent('2');
+    expect(downButton()).toHaveAccessibleName('Вниз, новых сообщений: 2');
+
+    act(() => {
+      store.dispatch(messageAdded(msg(8, 'u1')));
+    });
+
+    expect(downButton()).not.toBeInTheDocument();
+  });
+
+  it('клик по кнопке прокручивает к низу, убирает кнопку и сбрасывает счётчик', async () => {
+    const { store } = await open({ unreadCount: 0 });
+    scrollTo(0);
+    act(() => {
+      store.dispatch(messageAdded(msg(6)));
+    });
+    await screen.findByText('m6');
+
+    await typist.click(downButton());
+
+    expect(log().scrollTop).toBe(600);
+    expect(downButton()).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Сообщение' })).toHaveFocus();
+    act(() => {
+      store.dispatch(messageAdded(msg(7)));
+    });
+    await screen.findByText('m7');
+    expect(downButton()).not.toBeInTheDocument();
+    scrollTo(0);
+    expect(screen.queryByTestId('scroll-down-badge')).not.toBeInTheDocument();
+  });
+
+  it('возврат к низу прокруткой убирает кнопку', async () => {
+    await open({ unreadCount: 0 });
+    scrollTo(0);
+    expect(downButton()).toBeInTheDocument();
+
+    scrollTo(300);
+
+    expect(downButton()).not.toBeInTheDocument();
+  });
+
+  describe('первая загрузка с непрочитанными', () => {
+    const markerTop = (top) => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
+        return { top: this.dataset.testid === 'unread-marker' ? top : 0 };
+      });
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('лента встаёт на метку; если ниже ещё есть содержимое, показана кнопка «вниз»', async () => {
+      markerTop(100);
+      await open();
+
+      expect(log().scrollTop).toBe(100);
+      expect(downButton()).toBeInTheDocument();
+    });
+
+    it('непрочитанные помещаются в экран: лента у низа, метка видна, кнопки нет', async () => {
+      markerTop(300);
+      await open();
+
+      expect(log().scrollTop).toBe(300);
+      expect(marker()).toBeInTheDocument();
+      expect(downButton()).not.toBeInTheDocument();
+    });
   });
 });

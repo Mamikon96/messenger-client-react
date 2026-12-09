@@ -1,5 +1,5 @@
-import { useDispatch, useSelector } from "react-redux";
-import { chatSelected } from "../../../../reducers/activeChatId";
+import { useSelector } from "react-redux";
+import { useLocation, useNavigate } from "react-router";
 import { selectChatById, selectChatMembersCount, selectChatName } from "../../../../reducers/chats";
 import { selectUserById } from "../../../../reducers/users";
 import { Avatar } from "../../../ui/avatar/Avatar";
@@ -25,7 +25,8 @@ const BackIcon = () => (
 
 // Шапка чата одной строкой: «Назад» (только на узком экране), аватар, название и число участников, действия группы.
 function DialogHeader({ chatId }) {
-    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const location = useLocation();
     const hasChat = Boolean(chatId);
     const chat = useSelector((state) => selectChatById(state, chatId));
     const name = useSelector((state) => selectChatName(state, chatId));
@@ -33,9 +34,15 @@ function DialogHeader({ chatId }) {
     // У direct аватар — собеседника; у группы своего изображения нет, показываются инициалы названия (как в строке списка).
     const avatarUrl = useSelector((state) => (chat?.peerId ? selectUserById(state, chat.peerId)?.avatarUrl : undefined));
 
+    // Есть предыдущая запись истории приложения — шаг назад; чат открыт по прямой ссылке — на список с заменой записи.
+    const goBack = () => {
+        if (location.key !== "default") navigate(-1);
+        else navigate("/", { replace: true });
+    };
+
     return (
         <div className="dialog__header">
-            <IconButton label="Назад" className="dialog__back" onClick={() => dispatch(chatSelected(null))}>
+            <IconButton label="Назад" className="dialog__back" onClick={goBack}>
                 <BackIcon />
             </IconButton>
             {hasChat && (

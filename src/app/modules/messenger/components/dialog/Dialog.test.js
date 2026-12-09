@@ -1,6 +1,8 @@
 import { render, screen, waitFor, act, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router';
+import { LocationProbe } from '../../../../../testUtils/LocationProbe';
 import { configureStore } from '@reduxjs/toolkit';
 import Dialog from './Dialog';
 import { avatarHue } from '../../../ui/avatar/Avatar';
@@ -35,7 +37,9 @@ const renderDialog = ({ withActiveChat = true, authorized = true } = {}) => {
   if (withActiveChat) store.dispatch(chatSelected(room.id));
   render(
     <Provider store={store}>
-      <Dialog />
+      <MemoryRouter>
+        <Dialog />
+      </MemoryRouter>
     </Provider>
   );
   return { store, chatId: room.id, otherChatId: other.id, messagesOf: (id = room.id) => selectChatMessages(store.getState(), id) };
@@ -265,7 +269,9 @@ describe('Dialog: история серверного чата', () => {
     store.dispatch(fetchChats.fulfilled([listGroup, listDirect], 'req'));
     render(
       <Provider store={store}>
-        <Dialog />
+        <MemoryRouter>
+          <Dialog />
+        </MemoryRouter>
       </Provider>
     );
     act(() => {
@@ -490,7 +496,9 @@ describe('Dialog: отправка в серверном чате (FE-40)', () =
     store.dispatch(fetchChats.fulfilled([listGroup], 'req'));
     render(
       <Provider store={store}>
-        <Dialog />
+        <MemoryRouter>
+          <Dialog />
+        </MemoryRouter>
       </Provider>
     );
     await act(async () => {
@@ -681,7 +689,9 @@ describe('Dialog: подкачка старых сообщений и прокр
     store.dispatch(fetchChats.fulfilled([listGroup], 'req'));
     render(
       <Provider store={store}>
-        <Dialog />
+        <MemoryRouter>
+          <Dialog />
+        </MemoryRouter>
       </Provider>
     );
     act(() => {
@@ -816,7 +826,9 @@ describe('Dialog: подкачка старых сообщений и прокр
       store.dispatch(fetchChats.fulfilled([listGroup], 'req'));
       render(
         <Provider store={store}>
-          <Dialog />
+          <MemoryRouter>
+            <Dialog />
+          </MemoryRouter>
         </Provider>
       );
       act(() => {
@@ -843,7 +855,9 @@ describe('Dialog: подкачка старых сообщений и прокр
       store.dispatch(fetchChats.fulfilled([listGroup], 'req'));
       render(
         <Provider store={store}>
-          <Dialog />
+          <MemoryRouter>
+            <Dialog />
+          </MemoryRouter>
         </Provider>
       );
       act(() => {
@@ -933,7 +947,9 @@ describe('Dialog: отметка о прочтении (FE-43)', () => {
     store.dispatch(fetchChats.fulfilled([listGroup], 'req'));
     render(
       <Provider store={store}>
-        <Dialog />
+        <MemoryRouter>
+          <Dialog />
+        </MemoryRouter>
       </Provider>
     );
     act(() => {
@@ -1057,7 +1073,9 @@ describe('Dialog: статус «прочитано» (FE-113)', () => {
     store.dispatch(chatReceived({ id: 'g1', type: 'group', title: 'Команда', lastSeq: 2, lastMessage: null, unreadCount: 0, ...extra }));
     render(
       <Provider store={store}>
-        <Dialog />
+        <MemoryRouter>
+          <Dialog />
+        </MemoryRouter>
       </Provider>
     );
     await act(async () => {
@@ -1085,17 +1103,6 @@ describe('Dialog: статус «прочитано» (FE-113)', () => {
   });
 });
 
-describe('Dialog: возврат к списку', () => {
-  it('кнопка «Назад» снимает выбор чата (chatSelected(null))', async () => {
-    const { store } = renderDialog();
-    expect(store.getState().activeChatId).not.toBeNull();
-
-    await typist.click(screen.getByRole('button', { name: 'Назад' }));
-
-    expect(store.getState().activeChatId).toBeNull();
-  });
-});
-
 describe('Dialog: кнопка «Пригласить» в шапке (FE-108)', () => {
   const renderChat = (chat) => {
     const store = configureStore({ reducer: rootReducer });
@@ -1110,7 +1117,9 @@ describe('Dialog: кнопка «Пригласить» в шапке (FE-108)',
     chatsApi.fetchMessages.mockResolvedValue(withHasMore([]));
     render(
       <Provider store={store}>
-        <Dialog />
+        <MemoryRouter>
+          <Dialog />
+        </MemoryRouter>
       </Provider>
     );
     return { store };
@@ -1193,7 +1202,9 @@ describe('Dialog: пузыри, серии, время и разделители
     store.dispatch(fetchChats.fulfilled([listGroup, listDirect], 'req'));
     render(
       <Provider store={store}>
-        <Dialog />
+        <MemoryRouter>
+          <Dialog />
+        </MemoryRouter>
       </Provider>
     );
     await act(async () => {
@@ -1359,7 +1370,9 @@ describe('Dialog: метка «Новые сообщения» и кнопка �
     store.dispatch(fetchChats.fulfilled([{ id: 'g1', type: 'group', title: 'Команда', lastSeq: 5, lastMessage: null, unreadCount }], 'req'));
     render(
       <Provider store={store}>
-        <Dialog />
+        <MemoryRouter>
+          <Dialog />
+        </MemoryRouter>
       </Provider>
     );
     act(() => {
@@ -1500,5 +1513,38 @@ describe('Dialog: метка «Новые сообщения» и кнопка �
       expect(marker()).toBeInTheDocument();
       expect(downButton()).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('Dialog: кнопка «Назад» в шапке (FE-205)', () => {
+  const renderAtEntries = (entries, index) => {
+    const store = configureStore({ reducer: rootReducer });
+    store.dispatch(checkSession.fulfilled(user, 'req'));
+    store.dispatch(localChat('g1', 'Room'));
+    store.dispatch(chatSelected('g1'));
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={entries} initialIndex={index}>
+          <Dialog />
+          <LocationProbe />
+        </MemoryRouter>
+      </Provider>
+    );
+  };
+
+  it('есть предыдущая запись истории приложения: «Назад» возвращает на неё (navigate(-1))', async () => {
+    renderAtEntries(['/previous', '/chat/g1'], 1);
+
+    await typist.click(screen.getByRole('button', { name: 'Назад' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/previous');
+  });
+
+  it('чат открыт по прямой ссылке (записи до него нет): «Назад» ведёт на / с заменой записи', async () => {
+    renderAtEntries(['/chat/g1'], 0);
+
+    await typist.click(screen.getByRole('button', { name: 'Назад' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 });

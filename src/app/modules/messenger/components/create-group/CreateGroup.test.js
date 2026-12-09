@@ -1,12 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
+import { MemoryRouter } from "react-router";
 import { configureStore } from "@reduxjs/toolkit";
 import CreateGroup from "./CreateGroup";
 import { rootReducer } from "../../../../store";
 import { checkSession } from "../../../../reducers/auth";
 import { ApiError } from "../../../../services/apiClient";
 import * as chatsApi from "../../../../services/chatsApi";
+import { LocationProbe } from "../../../../../testUtils/LocationProbe";
 
 const user = userEvent.setup();
 
@@ -20,7 +22,10 @@ const renderForm = () => {
     store.dispatch(checkSession.fulfilled(me, "req"));
     render(
         <Provider store={store}>
-            <CreateGroup />
+            <MemoryRouter>
+                <CreateGroup />
+                <LocationProbe />
+            </MemoryRouter>
         </Provider>
     );
     return { store };
@@ -69,7 +74,7 @@ describe("CreateGroup", () => {
         expect(chatsApi.postGroupChat).not.toHaveBeenCalled();
     });
 
-    test("успех: название уходит после trim, чат открывается, форма очищается и закрывается", async () => {
+    test("успех: название уходит после trim, адрес меняется на /chat/<id>, форма очищается и закрывается", async () => {
         chatsApi.postGroupChat.mockResolvedValue(dto);
         const { store } = renderForm();
         const field = await open();
@@ -79,7 +84,8 @@ describe("CreateGroup", () => {
 
         await waitFor(() => expect(screen.queryByLabelText("Название")).not.toBeInTheDocument());
         expect(chatsApi.postGroupChat).toHaveBeenCalledWith("Team", expect.anything());
-        expect(store.getState().activeChatId).toBe("g1");
+        expect(screen.getByTestId("location")).toHaveTextContent("/chat/g1");
+        expect(store.getState().chats.entities.g1).toBeDefined();
         await user.click(screen.getByRole("button", { name: "Новая группа" }));
         expect(screen.getByLabelText("Название")).toHaveValue("");
     });

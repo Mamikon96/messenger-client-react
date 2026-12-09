@@ -6,14 +6,14 @@ import { Avatar } from "../../../ui/avatar/Avatar";
 import { formatChatTime } from "../../../../services/messageTime";
 import "./Chat.css";
 
-export const Chat = ({ chat, onClick }) => {
+export const Chat = ({ chat, onClick, ref }) => {
     const active = useSelector(selectActiveChatId) === chat.id;
     const name = useSelector((state) => selectChatName(state, chat.id));
     // У direct аватар — собеседника; у группы своего изображения нет, показываются инициалы названия.
     const avatarUrl = useSelector((state) => (chat.peerId ? selectUserById(state, chat.peerId)?.avatarUrl : undefined));
 
     return (
-        <button type="button" className={`chat ${active ? "_active" : ""}`.trim()} aria-current={active ? "true" : undefined} onClick={onClick}>
+        <button ref={ref} type="button" className={`chat ${active ? "_active" : ""}`.trim()} aria-current={active ? "true" : undefined} onClick={onClick}>
             <span className="chat__avatar" aria-hidden="true">
                 <Avatar src={avatarUrl} name={name} id={chat.peerId ?? chat.id} />
             </span>

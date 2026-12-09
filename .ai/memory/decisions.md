@@ -115,6 +115,7 @@
 | FE-D58 | Error Boundary: собственный класс-компонент без библиотек (2026-10-22) | действует | `decisions/frontend-structure.md` |
 | FE-D65 | Адрес открытого чата в URL на `react-router` (2026-12-07) | действует | `decisions/frontend-structure.md` |
 | FE-D66 | Раскладку экрана мессенджера держит `App` (2026-12-07) | действует | `decisions/frontend-structure.md` |
+| FE-D67 | Внедрение `react-router` 8.x и адрес чата как источник правды (2026-12-09) | действует | `decisions/frontend-structure.md` |
 
 ## UI: токены, темы, дизайн
 | ID | Название | Статус | Файл |

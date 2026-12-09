@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Chat } from "../chat/Chat";
 import { Button } from "../../../ui/button/Button";
@@ -6,9 +6,10 @@ import { Skeleton } from "../../../ui/skeleton/Skeleton";
 import "./Chats.css";
 import CreateGroup from "../create-group/CreateGroup";
 import PeopleSearch from "../people-search/PeopleSearch";
+import { useOpenChat } from "../../useOpenChat";
 import { useUserSearch } from "../../useUserSearch";
 import { createDirectChat, selectChats, selectChatsStatus, selectPendingUserId } from "../../../../reducers/chats";
-import { chatSelected } from "../../../../reducers/activeChatId";
+import { selectActiveChatId } from "../../../../reducers/activeChatId";
 
 const CREATE_ERRORS = {
     not_found: "Пользователь недоступен",
@@ -28,8 +29,18 @@ function Chats({ onRetry }) {
     const status = useSelector(selectChatsStatus);
     const pendingUserId = useSelector(selectPendingUserId);
     const dispatch = useDispatch();
+    const openChat = useOpenChat();
+    const activeChatId = useSelector(selectActiveChatId);
+    const rows = useRef(new Map());
+    const previousChatId = useRef(null);
     const { query, setQuery, results, status: searchStatus } = useUserSearch();
     const [createError, setCreateError] = useState(null);
+
+    // Чат закрыли (кнопка «Назад», системная «Назад») — фокус на его строку в списке.
+    useEffect(() => {
+        if (activeChatId === null && previousChatId.current !== null) rows.current.get(previousChatId.current)?.focus();
+        previousChatId.current = activeChatId;
+    }, [activeChatId]);
 
     const changeQuery = (value) => {
         setCreateError(null);
@@ -39,6 +50,7 @@ function Chats({ onRetry }) {
     const writeTo = (userId) => {
         setCreateError(null);
         dispatch(createDirectChat(userId)).then((result) => {
+            if (createDirectChat.fulfilled.match(result)) openChat(result.payload.chat.id);
             if (createDirectChat.rejected.match(result) && !result.meta.aborted && result.payload !== "stale") setCreateError(CREATE_ERRORS[result.payload] ?? CREATE_ERRORS.failed);
         });
     };
@@ -67,7 +79,11 @@ function Chats({ onRetry }) {
                         <Chat
                             key={chat.id}
                             chat={chat}
-                            onClick={() => dispatch(chatSelected(chat.id))}
+                            ref={(node) => {
+                                if (node) rows.current.set(chat.id, node);
+                                else rows.current.delete(chat.id);
+                            }}
+                            onClick={() => openChat(chat.id)}
                         ></Chat>
                     ));
             default:

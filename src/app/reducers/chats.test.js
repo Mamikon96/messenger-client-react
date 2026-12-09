@@ -332,7 +332,7 @@ describe('chats reducer', () => {
       expect(chatsApi.postDirectChat).toHaveBeenCalledWith('u2', { signal: expect.any(AbortSignal) });
     });
 
-    it('201: чат добавляется (peerId — собеседник, без lastMessage), участники — в users, чат становится активным', async () => {
+    it('201: чат добавляется (peerId — собеседник, без lastMessage), участники — в users, чат не становится активным (адрес открывает навигация)', async () => {
       chatsApi.postDirectChat.mockResolvedValue(dto);
       const store = makeStore();
 
@@ -346,10 +346,10 @@ describe('chats reducer', () => {
         },
       ]);
       expect(state.users.entities.u2).toEqual({ id: 'u2', name: 'Bob', avatarUrl: 'http://a/b.png' });
-      expect(state.activeChatId).toBe('d1');
+      expect(state.activeChatId).toBeNull();
     });
 
-    it('200 (чат уже есть): дубля нет, lastMessage и unreadCount существующего чата сохраняются, чат становится активным', async () => {
+    it('200 (чат уже есть): дубля нет, lastMessage и unreadCount существующего чата сохраняются, чат не становится активным (адрес открывает навигация)', async () => {
       const lastMessage = { chatId: 'd1', seq: 4, senderId: 'u2', clientId: 'k', body: 'hi', createdAt: 't' };
       chatsApi.fetchChats.mockResolvedValue([
         { id: 'g1', type: 'group', title: 'Team', lastSeq: 0, lastMessage: null, unreadCount: 0 },
@@ -364,7 +364,7 @@ describe('chats reducer', () => {
       const state = store.getState();
       expect(selectChats(state).map((chat) => chat.id)).toEqual(['g1', 'd1']);
       expect(selectChatById(state, 'd1')).toMatchObject({ lastMessage, unreadCount: 2, lastSeq: 4, peerId: 'u2' });
-      expect(state.activeChatId).toBe('d1');
+      expect(state.activeChatId).toBeNull();
     });
 
     it('pendingUserId выставлен на время запроса и сбрасывается после ответа', async () => {
@@ -415,7 +415,7 @@ describe('chats reducer', () => {
       return store;
     };
 
-    it('группа, созданная пока грузился список, не затирается ответом fetchChats и остаётся активной', async () => {
+    it('группа, созданная пока грузился список, не затирается ответом fetchChats', async () => {
       const other = { id: 'other', type: 'group', title: 'Other', lastSeq: 0, lastMessage: null, unreadCount: 0 };
       let resolveList;
       chatsApi.fetchChats.mockReturnValue(new Promise((res) => { resolveList = res; }));
@@ -429,7 +429,7 @@ describe('chats reducer', () => {
 
       const state = store.getState();
       expect(selectChats(state).map((chat) => chat.id)).toEqual(['other', 'g1']);
-      expect(state.activeChatId).toBe('g1');
+      expect(state.activeChatId).toBeNull();
     });
 
     it('шлёт POST group с названием и signal', async () => {
@@ -440,7 +440,7 @@ describe('chats reducer', () => {
       expect(chatsApi.postGroupChat).toHaveBeenCalledWith('Team', { signal: expect.any(AbortSignal) });
     });
 
-    it('201: группа добавляется (без peerId), владелец — в users, чат становится активным', async () => {
+    it('201: группа добавляется (без peerId), владелец — в users, чат не становится активным (адрес открывает навигация)', async () => {
       chatsApi.postGroupChat.mockResolvedValue(dto);
       const store = makeStore();
 
@@ -451,7 +451,7 @@ describe('chats reducer', () => {
         { id: 'g1', type: 'group', title: 'Team', lastSeq: 0, lastMessage: null, unreadCount: 0, members: [{ userId: 'u1', role: 'owner' }] },
       ]);
       expect(state.users.entities.u1).toEqual({ id: 'u1', name: 'Ann', avatarUrl: '' });
-      expect(state.activeChatId).toBe('g1');
+      expect(state.activeChatId).toBeNull();
       expect(selectIsCreatingGroup(state)).toBe(false);
     });
 
@@ -503,7 +503,7 @@ describe('chats reducer', () => {
       ],
     };
 
-    it('чат, открытый, пока список грузился, не затирается ответом fetchChats и остаётся активным', async () => {
+    it('чат, открытый, пока список грузился, не затирается ответом fetchChats', async () => {
       const group = { id: 'g1', type: 'group', title: 'Team', lastSeq: 0, lastMessage: null, unreadCount: 0 };
       let resolveList;
       chatsApi.fetchChats.mockReturnValue(new Promise((res) => { resolveList = res; }));
@@ -518,7 +518,7 @@ describe('chats reducer', () => {
 
       const state = store.getState();
       expect(selectChats(state).map((chat) => chat.id)).toEqual(['g1', 'd1']);
-      expect(state.activeChatId).toBe('d1');
+      expect(state.activeChatId).toBeNull();
       expect(selectChatsStatus(state)).toBe('succeeded');
     });
 
@@ -1246,28 +1246,15 @@ describe('управление группой', () => {
       expect(selectManagingTarget(store.getState())).toBeNull();
     });
 
-    it('выход (userId — я): чат убирается из стора, активный чат сбрасывается', async () => {
+    it('выход (userId — я): чат убирается из стора, активный чат остаётся за адресом', async () => {
       chatsApi.deleteChatMember.mockResolvedValue(undefined);
       const store = makeStore({ ...group, members: [{ userId: 'u2', role: 'owner' }, { userId: 'u1', role: 'member' }] });
       store.dispatch(chatReceived({ ...group, id: 'g2' }));
-      store.dispatch(chatSelected('g1'));
 
       await store.dispatch(removeChatMember({ chatId: 'g1', userId: 'u1' }));
 
       expect(selectChatById(store.getState(), 'g1')).toBeUndefined();
       expect(selectChatById(store.getState(), 'g2')).toBeDefined();
-      expect(store.getState().activeChatId).toBeNull();
-    });
-
-    it('выход не сбрасывает другой активный чат', async () => {
-      chatsApi.deleteChatMember.mockResolvedValue(undefined);
-      const store = makeStore({ ...group, members: [{ userId: 'u2', role: 'owner' }, { userId: 'u1', role: 'member' }] });
-      store.dispatch(chatReceived({ ...group, id: 'g2' }));
-      store.dispatch(chatSelected('g2'));
-
-      await store.dispatch(removeChatMember({ chatId: 'g1', userId: 'u1' }));
-
-      expect(store.getState().activeChatId).toBe('g2');
     });
 
     it.each([[403, 'forbidden'], [404, 'not_found'], [400, 'failed'], [500, 'failed']])('ошибка %s отклоняет thunk кодом %s, состав и чат не меняются', async (status, code) => {

@@ -200,7 +200,6 @@ describe("GroupManage: не owner", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(chatsApi.deleteChatMember).toHaveBeenCalledWith("g1", "u1", expect.anything());
         expect(selectChatById(store.getState(), "g1")).toBeUndefined();
-        expect(store.getState().activeChatId).toBeNull();
     });
 
     test.each([

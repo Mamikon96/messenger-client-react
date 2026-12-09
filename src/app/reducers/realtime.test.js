@@ -436,17 +436,15 @@ describe('chat.*', () => {
     expect(selectUserById(state, 'u3')).toMatchObject({ name: 'Cat' });
   });
 
-  it('chat.removed убирает чат и его сообщения, снимает выбор', async () => {
+  it('chat.removed убирает чат и его сообщения', async () => {
     setup();
     await receive(frame(3));
-    store.dispatch(chatSelected('c1'));
 
     await receive({ type: 'chat.removed', payload: { chatId: 'c1' } });
 
     const state = store.getState();
     expect(selectChatById(state, 'c1')).toBeUndefined();
     expect(selectChatMessages(state, 'c1')).toEqual([]);
-    expect(state.activeChatId).toBeNull();
   });
 
   it('chat.updated: title не строка и members не массив не попадают в chatUpdated', async () => {

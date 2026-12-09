@@ -8,6 +8,7 @@ import store from './app/store'
 import { recoverCsrf, sessionClosed } from './app/reducers/auth'
 import { setCsrfRecoveryHandler, setUnauthorizedHandler } from './app/services/apiClient'
 import { Provider } from 'react-redux'
+import { BrowserRouter } from 'react-router';
 import { initTheme } from './app/modules/theme/theme';
 
 initTheme();
@@ -23,7 +24,9 @@ root.render(
   <Provider store={store}>
     <React.StrictMode>
       <ErrorBoundary actionLabel="Перезагрузить страницу" onAction={() => window.location.reload()} fullscreen>
-        <App />
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
       </ErrorBoundary>
     </React.StrictMode>
   </Provider>

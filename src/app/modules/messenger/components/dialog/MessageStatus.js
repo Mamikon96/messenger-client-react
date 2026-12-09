@@ -2,15 +2,12 @@ import "./MessageStatus.css";
 
 const svgProps = { viewBox: "0 0 16 16", width: 14, height: 14, fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
 
-// Статус своего сообщения в серверном чате: часы (sending), одна галочка (sent), две галочки (read), красный треугольник с «!» — кнопка повтора (failed).
+// Статус своего сообщения в серверном чате: часы (sending), одна галочка (sent), две галочки (read), подпись-кнопка «Не отправлено · Повторить» (failed).
 function MessageStatus({ status, onRetry }) {
     if (status === "failed") {
         return (
-            <button type="button" className="message-status message-status__retry" aria-label="Не отправлено. Повторить" onClick={onRetry}>
-                <svg {...svgProps} aria-hidden="true" focusable="false">
-                    <path d="M8 2 L14.5 13.5 H1.5 Z" fill="currentColor" stroke="currentColor" />
-                    <path className="message-status__glyph" d="M8 6.5 V9.5 M8 11.6 V11.7" />
-                </svg>
+            <button type="button" className="message-status message-status__retry" onClick={onRetry}>
+                Не отправлено · Повторить
             </button>
         );
     }

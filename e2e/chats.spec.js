@@ -59,6 +59,29 @@ test('[UC-CHAT-03] чаты с сервера: порядок сервера, и
   await expect(page.getByText('Чатов пока нет')).toHaveCount(0);
 });
 
+test('[UC-CHAT-03] справа от названия — время последнего сообщения: сегодня ЧЧ:ММ, вчера «Вчера», раньше дата', async ({ page }) => {
+  const now = new Date();
+  const local = (day, hour, minute) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - day, hour, minute).toISOString();
+  const today = local(0, 0, 7);
+  const withTime = (id, createdAt) => ({ ...message(id, 1, 'Привет'), createdAt });
+  const chats = [
+    { id: 'g1', type: 'group', title: 'Сегодня', lastSeq: 1, lastMessage: withTime('g1', today), unreadCount: 0 },
+    { id: 'g2', type: 'group', title: 'Вчера чат', lastSeq: 1, lastMessage: withTime('g2', local(1, 12, 0)), unreadCount: 0 },
+    { id: 'g3', type: 'group', title: 'Давний', lastSeq: 1, lastMessage: withTime('g3', local(40, 12, 0)), unreadCount: 0 },
+  ];
+  await page.route('**/api/chats', (route) => route.fulfill({ json: chats }));
+  await login(page);
+
+  const items = page.locator('.chat');
+  await expect(items).toHaveCount(3);
+  const title = items.nth(0).locator('.chat__title');
+  const time = items.nth(0).locator('.chat__time');
+  await expect(time).toHaveText('00:07');
+  expect((await time.boundingBox()).x).toBeGreaterThan((await title.boundingBox()).x);
+  await expect(items.nth(1).locator('.chat__time')).toHaveText('Вчера');
+  await expect(items.nth(2).locator('.chat__time')).toHaveText(/^\d{2}\.\d{2}\.\d{2}$/);
+});
+
 test('[UC-CHAT-03] пока список загружается, виден индикатор «Загрузка чатов…»', async ({ page }) => {
   let release;
   const released = new Promise((resolve) => { release = resolve; });

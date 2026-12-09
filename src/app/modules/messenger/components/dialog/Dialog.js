@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { selectAuthUserId } from "../../../../reducers/auth";
 import { selectActiveChat } from "../../../../reducers/activeChatId";
@@ -7,11 +7,13 @@ import { loadChatHistory, loadOlderMessages } from "../../../../reducers/chatHis
 import { draftChanged, selectDraft } from "../../../../reducers/drafts";
 import { selectChatOutbox } from "../../../../reducers/outbox";
 import { MAX_MESSAGE_LENGTH, messageLength } from "../../../../services/messageLength";
+import { formatDayLabel, formatTime, markSeries } from "../../../../services/messageTime";
 import { selectUserEntities } from "../../../../reducers/users";
 import { retryMessage, selectChatMessages, sendMessage } from "../../../../reducers/messages";
 import "./Dialog.css";
 import { Button } from "../../../ui/button/Button";
 import { Skeleton } from "../../../ui/skeleton/Skeleton";
+import { Avatar, avatarHue } from "../../../ui/avatar/Avatar";
 import { Input } from "../../../ui/input/Input";
 import MessageStatus from "./MessageStatus";
 import DialogHeader from "./DialogHeader";
@@ -28,6 +30,44 @@ const SKELETON_BUBBLES = [
     { own: true, width: "50%" },
     { own: false, width: "35%" },
 ];
+
+// Одна строка ленты: разделитель дня (если день начинается здесь), слот аватара (только группа, чужие), пузырь и подпись сбоя под ним.
+// Аватар виден у последнего сообщения серии, у остальных слот пуст, чтобы пузыри стояли в одну колонку.
+function MessageRow({ mark, own, author, showAuthors, children, caption }) {
+    const { item, startsDay, first, last } = mark;
+    const failed = item.status === "failed";
+    const showAuthor = showAuthors && !own && first && Boolean(author?.name);
+    const bubbleClass = `dialog__message${own ? " _own" : ""}${first ? " _first" : ""}${last ? " _last" : ""}${failed ? " _failed" : ""}`;
+    return (
+        <Fragment>
+            {startsDay && (
+                <div className="dialog__day" data-testid="day-separator">
+                    <time dateTime={item.createdAt}>{formatDayLabel(item.createdAt)}</time>
+                </div>
+            )}
+            <div role="article" className={`dialog__row${own ? " _own" : ""}${first ? " _first" : ""}${last ? " _last" : ""}`}>
+                {showAuthors && !own && (
+                    <span className="dialog__avatar">
+                        {last && <Avatar size="sm" src={author?.avatarUrl} name={author?.name} id={item.senderId} />}
+                    </span>
+                )}
+                <div className="dialog__stack">
+                    <div className={bubbleClass}>
+                        {showAuthor && (
+                            <span className="dialog__message-author" style={{ "--author-hue": avatarHue(item.senderId) }}>{author.name}</span>
+                        )}
+                        {item.body}
+                        <span className="dialog__meta">
+                            <time className="dialog__time" dateTime={item.createdAt}>{formatTime(item.createdAt)}</time>
+                            {children}
+                        </span>
+                    </div>
+                    {caption}
+                </div>
+            </div>
+        </Fragment>
+    );
+}
 
 function Dialog() {
     const activeChat = useSelector(selectActiveChat);
@@ -49,6 +89,9 @@ function Dialog() {
     const snapshotRef = useRef(null);
     const emptyRef = useRef(null);
     const hadChatRef = useRef(false);
+
+    // Лента — подтверждённые сообщения, затем очередь отправки; серии и границы дней считаются по всему списку.
+    const marks = useMemo(() => markSeries([...chatMessages, ...outbox]), [chatMessages, outbox]);
 
     const hasChat = Boolean(chatId);
     const showAuthors = activeChat?.type === "group";
@@ -154,36 +197,28 @@ function Dialog() {
             <div className="dialog__content" role="log" aria-label="Сообщения" aria-busy={historyStatus === "loading"} ref={contentRef} onScroll={handleScroll}>
                 {!hasChat && <div className="dialog__status" tabIndex={-1} ref={emptyRef}>Чат не выбран</div>}
                 {historyStatus === "loading" && SKELETON_BUBBLES.map(({ own, width }, index) => (
-                    <div key={index} className={`dialog__row${own ? " _own" : ""}`} style={{ width }}>
+                    <div key={index} className={`dialog__row _skeleton${own ? " _own" : ""}`} style={{ width }}>
                         <Skeleton height="40px" />
                     </div>
                 ))}
                 {isEmpty && <div className="dialog__status">Сообщений пока нет</div>}
-                {chatMessages.map((message) => {
-                    const own = message.senderId === userId;
-                    return (
-                        <div key={message.seq} role="article" className={`dialog__row${own ? " _own" : ""}`}>
-                            <div className={`dialog__message${own ? " _own" : ""}`}>
-                                {showAuthors && !own && users[message.senderId]?.name && (
-                                    <span className="dialog__message-author">{users[message.senderId]?.name}</span>
-                                )}
-                                {message.body}
-                                {showStatus && own && <MessageStatus status={typeof readSeq === "number" && message.seq <= readSeq ? "read" : "sent"} />}
-                            </div>
-                        </div>
-                    );
-                })}
-                {outbox.map((item) => {
-                    const failed = item.status === "failed";
-                    const status = <MessageStatus status={item.status} onRetry={() => retry(item.clientId)} />;
-                    return (
-                        <div key={item.clientId} role="article" className="dialog__row _own">
-                            <div className="dialog__message _own">
-                                {item.body}
+                {marks.map((mark, index) => {
+                    const { item } = mark;
+                    // Хвост списка после подтверждённых сообщений — очередь отправки.
+                    if (index >= chatMessages.length) {
+                        const failed = item.status === "failed";
+                        const status = <MessageStatus status={item.status} onRetry={() => retry(item.clientId)} />;
+                        return (
+                            <MessageRow key={item.clientId} mark={mark} own showAuthors={showAuthors} caption={failed ? status : null}>
                                 {!failed && status}
-                            </div>
-                            {failed && status}
-                        </div>
+                            </MessageRow>
+                        );
+                    }
+                    const own = item.senderId === userId;
+                    return (
+                        <MessageRow key={item.seq} mark={mark} own={own} author={users[item.senderId]} showAuthors={showAuthors}>
+                            {showStatus && own && <MessageStatus status={typeof readSeq === "number" && item.seq <= readSeq ? "read" : "sent"} />}
+                        </MessageRow>
                     );
                 })}
             </div>

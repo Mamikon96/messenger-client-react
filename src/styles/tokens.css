@@ -23,10 +23,14 @@
   --color-danger-contrast: #ffffff;
   --color-danger-soft: #fdecec;
   --color-success: #1b7f4b;
-  --color-own-message: #e6e8ff;
+  --color-own-message: var(--color-accent-strong);
   --color-own-message-text: #ffffff;
   --color-own-message-meta: #e0e3ff;
   --color-other-message: #ffffff;
+  /* Фон неотправленного своего пузыря: обесцвеченный акцент (смесь с приглушённым текстом), белый текст и время держат AA. */
+  --color-own-message-failed: color-mix(in srgb, var(--color-own-message) 50%, var(--color-text-muted));
+  --author-name-saturation: 45%;
+  --author-name-lightness: 32%;
   --color-overlay: rgba(0, 0, 0, 0.4);
 
   /* Тени */
@@ -103,10 +107,13 @@
   --color-danger-contrast: #0f1115;
   --color-danger-soft: #3a1d1f;
   --color-success: #4cc38a;
-  --color-own-message: #2b2f6b;
+  --color-own-message: var(--color-accent-strong);
   --color-own-message-text: #ffffff;
   --color-own-message-meta: #dcdeff;
   --color-other-message: #1e222b;
+  --color-own-message-failed: color-mix(in srgb, var(--color-own-message) 70%, var(--color-chat-bg));
+  --author-name-saturation: 60%;
+  --author-name-lightness: 70%;
   --color-overlay: rgba(0, 0, 0, 0.6);
 
   --shadow-xs: none;

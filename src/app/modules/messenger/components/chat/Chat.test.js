@@ -12,8 +12,8 @@ vi.mock("../../../../services/chatsApi");
 const message = { chatId: "d1", seq: 12, senderId: "u2", clientId: "k1", body: "привет", createdAt: "2026-10-15T10:00:00.000Z" };
 const direct = { id: "d1", type: "direct", title: null, lastSeq: 12, lastMessage: message, unreadCount: 3, peer: { id: "u2", name: "Bob Marley", avatarUrl: "" } };
 
-const renderChat = async (onClick = vi.fn()) => {
-    chatsApi.fetchChats.mockResolvedValue([direct]);
+const renderChat = async (onClick = vi.fn(), chatDto = direct) => {
+    chatsApi.fetchChats.mockResolvedValue([chatDto]);
     const store = configureStore({ reducer: rootReducer });
     await act(() => store.dispatch(fetchChats()));
     const chat = store.getState().chats.entities.d1;
@@ -33,7 +33,7 @@ describe("Chat: карточка чата", () => {
     test("карточка — кнопка с именем, последним сообщением и числом непрочитанных", async () => {
         await renderChat();
 
-        const card = screen.getByRole("button", { name: /^Bob Marley\s*привет\s*3 непрочитанных$/ });
+        const card = screen.getByRole("button", { name: /^Bob Marley\s*15\.10\.26\s*привет\s*3 непрочитанных$/ });
         expect(card).toHaveTextContent("привет");
         expect(card).toHaveTextContent("3");
     });
@@ -43,6 +43,30 @@ describe("Chat: карточка чата", () => {
 
         const card = screen.getByRole("button", { name: /Bob Marley/ });
         expect(within(card).getByText("BM")).toBeInTheDocument();
+    });
+
+    test("справа от названия — время последнего сообщения: сегодня ЧЧ:ММ", async () => {
+        const now = new Date();
+        const createdAt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 1).toISOString();
+        await renderChat(vi.fn(), { ...direct, lastMessage: { ...message, createdAt } });
+
+        const time = screen.getByText("00:01");
+        expect(time).toHaveAttribute("datetime", createdAt);
+        expect(time.compareDocumentPosition(screen.getByText("Bob Marley")) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    });
+
+    test("вчерашнее сообщение — «Вчера»", async () => {
+        const now = new Date();
+        const createdAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0).toISOString();
+        await renderChat(vi.fn(), { ...direct, lastMessage: { ...message, createdAt } });
+
+        expect(screen.getByText("Вчера")).toBeInTheDocument();
+    });
+
+    test("чат без сообщений — времени нет", async () => {
+        await renderChat(vi.fn(), { ...direct, lastSeq: 0, lastMessage: null, unreadCount: 0 });
+
+        expect(screen.getByRole("button", { name: /^Bob Marley$/ })).toBeInTheDocument();
     });
 
     test("блока «Members» нет", async () => {

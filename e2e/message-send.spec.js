@@ -35,9 +35,9 @@ const openChat = async (page) => {
 const messages = (page) => page.getByRole('article');
 const own = (page) => messages(page).last();
 
-// Прокручивает время приложения, пока не появится красный треугольник: автоповторы идут с паузой 1/2/4 с.
+// Прокручивает время приложения, пока не появится подпись «Не отправлено · Повторить»: автоповторы идут с паузой 1/2/4 с.
 const waitFailed = async (page) => {
-  const retry = own(page).getByRole('button', { name: 'Не отправлено. Повторить' });
+  const retry = own(page).getByRole('button', { name: 'Не отправлено · Повторить' });
   await expect.poll(async () => {
     await page.clock.runFor(1000);
     return retry.count();
@@ -45,7 +45,7 @@ const waitFailed = async (page) => {
   return retry;
 };
 
-// Сценарий UC-MSG-05; activate нажимает на красный треугольник мышью или с клавиатуры.
+// Сценарий UC-MSG-05; activate нажимает на подпись «Не отправлено · Повторить» мышью или с клавиатуры.
 const runRetryScenario = async (page, activate) => {
   await page.clock.install();
   let online = false;
@@ -65,19 +65,33 @@ const runRetryScenario = async (page, activate) => {
 
   const retry = await waitFailed(page);
   await expect(retry).toBeVisible();
-  // Красный треугольник стоит справа от пузыря, а не внутри него.
+  // Подпись «Не отправлено · Повторить» стоит под пузырём с приглушённым фоном, а не внутри него.
   const bubble = own(page).locator('.dialog__message');
   await expect(bubble.getByRole('button')).toHaveCount(0);
+  await expect(retry).toHaveText('Не отправлено · Повторить');
+  // Приглушён только фон (смесь акцента с фоном чата, цвет color-mix хромиум отдаёт в формате color(srgb …), поэтому сверяем «не чистый акцент»), текст непрозрачный.
+  await expect(bubble).toHaveCSS('opacity', '1');
+  // Фон отличается от фона обычного своего пузыря (--color-own-message), сверяем через пробный элемент.
+  const sameAsOwn = await bubble.evaluate((el) => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--color-own-message)';
+    document.body.appendChild(probe);
+    const normal = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return normal === getComputedStyle(el).backgroundColor;
+  });
+  expect(sameAsOwn).toBe(false);
+  await expect(bubble).toHaveCSS('color', 'rgb(255, 255, 255)');
   const bubbleBox = await bubble.boundingBox();
   const retryBox = await retry.boundingBox();
-  expect(retryBox.x).toBeGreaterThanOrEqual(bubbleBox.x + bubbleBox.width);
+  expect(retryBox.y).toBeGreaterThanOrEqual(bubbleBox.y + bubbleBox.height);
   await expect(own(page).getByRole('img', { name: 'Отправляется' })).toHaveCount(0);
 
   online = true;
   const attempts = posts.length;
   await activate(retry);
   await expect(own(page).getByRole('img', { name: 'Отправляется' })).toBeVisible();
-  await expect(own(page).getByRole('button', { name: 'Не отправлено. Повторить' })).toHaveCount(0);
+  await expect(own(page).getByRole('button', { name: 'Не отправлено · Повторить' })).toHaveCount(0);
   release();
 
   await expect(own(page).getByRole('img', { name: 'Отправлено' })).toBeVisible();
@@ -87,12 +101,12 @@ const runRetryScenario = async (page, activate) => {
   expect(posts.length).toBe(attempts + 1);
 };
 
-test('[UC-MSG-05] обрыв связи: часы → красный треугольник → часы → галочка, нажатие мышью, сообщение одно', async ({ page }) => {
+test('[UC-MSG-05] обрыв связи: часы → подпись «Не отправлено · Повторить» → часы → галочка, нажатие мышью, сообщение одно', async ({ page }) => {
   await runRetryScenario(page, (retry) => retry.click());
   await expect(messages(page)).toHaveCount(2);
 });
 
-test('[UC-MSG-05] красный треугольник повторяет отправку с клавиатуры (Enter)', async ({ page }) => {
+test('[UC-MSG-05] подпись «Не отправлено · Повторить» повторяет отправку с клавиатуры (Enter)', async ({ page }) => {
   await runRetryScenario(page, async (retry) => {
     await retry.focus();
     await page.keyboard.press('Enter');

@@ -73,7 +73,7 @@ test('[UC-SESSION-09] в другой вкладке вошли заново т�
   const own = page.getByRole('article').last();
   await expect(own).toContainText('После перевхода');
   await expect(own.getByRole('img', { name: 'Отправлено' })).toBeVisible();
-  await expect(own.getByRole('button', { name: 'Не отправлено. Повторить' })).toHaveCount(0);
+  await expect(own.getByRole('button', { name: 'Не отправлено · Повторить' })).toHaveCount(0);
   expect(accepted).toHaveLength(1);
   await expect(userMenuButton(page)).toBeVisible();
 });

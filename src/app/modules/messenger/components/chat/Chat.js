@@ -3,6 +3,7 @@ import { selectActiveChatId } from "../../../../reducers/activeChatId";
 import { selectChatName } from "../../../../reducers/chats";
 import { selectUserById } from "../../../../reducers/users";
 import { Avatar } from "../../../ui/avatar/Avatar";
+import { formatChatTime } from "../../../../services/messageTime";
 import "./Chat.css";
 
 export const Chat = ({ chat, onClick }) => {
@@ -17,7 +18,10 @@ export const Chat = ({ chat, onClick }) => {
                 <Avatar src={avatarUrl} name={name} id={chat.peerId ?? chat.id} />
             </span>
             <span className="chat__body">
-                <span className="chat__title">{name}</span>
+                <span className="chat__heading">
+                    <span className="chat__title">{name}</span>
+                    {chat.lastMessage && <time className="chat__time" dateTime={chat.lastMessage.createdAt}>{formatChatTime(chat.lastMessage.createdAt)}</time>}
+                </span>
                 {chat.lastMessage && <span className="chat__last-message">{chat.lastMessage.body}</span>}
             </span>
             {chat.unreadCount > 0 && <span className="chat__unread" aria-label={`${chat.unreadCount} непрочитанных`} data-testid="chat-unread">{chat.unreadCount}</span>}

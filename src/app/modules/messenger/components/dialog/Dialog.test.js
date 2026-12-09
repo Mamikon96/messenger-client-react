@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import Dialog from './Dialog';
+import { avatarHue } from '../../../ui/avatar/Avatar';
 import * as chatsApi from '../../../../services/chatsApi';
 import { rootReducer } from '../../../../store';
 import { ApiError } from '../../../../services/apiClient';
@@ -163,7 +164,7 @@ describe('Dialog: сообщения', () => {
 
     expect(screen.getByText('моё')).toHaveClass('_own');
     expect(screen.getByText('чужое')).not.toHaveClass('_own');
-    expect(screen.getByText('чужое').className).toBe('dialog__message');
+    expect(screen.getByText('чужое')).toHaveClass('dialog__message');
   });
 });
 
@@ -296,6 +297,16 @@ describe('Dialog: история серверного чата', () => {
     expect(await screen.findByText('привет')).toBeInTheDocument();
     expect(screen.getByText('здорово')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('имя автора в группе окрашено оттенком автора (--author-hue), как его аватар', async () => {
+    chatsApi.fetchChat.mockResolvedValue(groupDto);
+    chatsApi.fetchMessages.mockResolvedValue(withHasMore([msg(1, 'u2', 'привет')]));
+
+    renderServerChat();
+
+    const author = await screen.findByText('Боб', { selector: '.dialog__message-author' });
+    expect(author.style.getPropertyValue('--author-hue')).toBe(String(avatarHue('u2')));
   });
 
   it('служебные статусы загрузки и ошибки лежат вне контейнера log', async () => {
@@ -518,12 +529,12 @@ describe('Dialog: отправка в серверном чате (FE-40)', () =
     expect(screen.getAllByText('привет')).toHaveLength(1);
   });
 
-  it('при ошибке 400 — кнопка «Не отправлено. Повторить»; нажатие отправляет тот же clientId, дубликата нет', async () => {
+  it('при ошибке 400 — кнопка «Не отправлено · Повторить»; нажатие отправляет тот же clientId, дубликата нет', async () => {
     chatsApi.postMessage.mockRejectedValueOnce(new ApiError(400, null));
     await renderServerChat();
     typeAndSend('привет');
 
-    const retry = await screen.findByRole('button', { name: 'Не отправлено. Повторить' });
+    const retry = await screen.findByRole('button', { name: 'Не отправлено · Повторить' });
     const firstClientId = chatsApi.postMessage.mock.calls[0][1].clientId;
     chatsApi.postMessage.mockResolvedValueOnce(created(1, 'привет', firstClientId));
     fireEvent.click(retry);
@@ -535,12 +546,12 @@ describe('Dialog: отправка в серверном чате (FE-40)', () =
     expect(screen.queryByRole('button', { name: /Повторить/ })).not.toBeInTheDocument();
   });
 
-  it('ошибка доставки: кнопка повтора стоит рядом с пузырём, а не внутри него', async () => {
+  it('ошибка доставки: кнопка повтора стоит под пузырём, а не внутри него', async () => {
     chatsApi.postMessage.mockRejectedValueOnce(new ApiError(400, null));
     await renderServerChat();
     typeAndSend('привет');
 
-    const retry = await screen.findByRole('button', { name: 'Не отправлено. Повторить' });
+    const retry = await screen.findByRole('button', { name: 'Не отправлено · Повторить' });
     const bubble = screen.getByText('привет');
 
     expect(bubble).not.toContainElement(retry);
@@ -552,7 +563,7 @@ describe('Dialog: отправка в серверном чате (FE-40)', () =
     await renderServerChat();
     typeAndSend('привет');
 
-    const retry = await screen.findByRole('button', { name: 'Не отправлено. Повторить' });
+    const retry = await screen.findByRole('button', { name: 'Не отправлено · Повторить' });
     const firstClientId = chatsApi.postMessage.mock.calls[0][1].clientId;
     chatsApi.postMessage.mockResolvedValueOnce(created(1, 'привет', firstClientId));
     retry.focus();
@@ -1143,5 +1154,152 @@ describe('Dialog: кнопка «Пригласить» в шапке (FE-108)',
     expect(await screen.findByText('Чат не выбран')).toBeInTheDocument();
     expect(outside).toHaveFocus();
     outside.remove();
+  });
+});
+
+describe('Dialog: пузыри, серии, время и разделители дней (FE-204)', () => {
+  const listGroup = { id: 'g1', type: 'group', title: 'Команда', lastSeq: 4, lastMessage: null, unreadCount: 0 };
+  const listDirect = { id: 'd1', type: 'direct', title: null, lastSeq: 2, lastMessage: null, unreadCount: 0, peer: { id: 'u2', name: 'Боб', avatarUrl: '' } };
+  const groupDto = {
+    id: 'g1',
+    type: 'group',
+    title: 'Команда',
+    lastSeq: 4,
+    members: [
+      { userId: 'u1', name: 'Ann', avatarUrl: '', role: 'owner' },
+      { userId: 'u2', name: 'Боб', avatarUrl: '', role: 'member' },
+    ],
+  };
+  const directDto = { id: 'd1', type: 'direct', title: null, lastSeq: 2, members: [{ userId: 'u2', name: 'Боб', avatarUrl: '', role: 'member' }] };
+
+  // Время в локальной зоне: day — смещение в днях от сегодняшнего (0 — сегодня, 1 — вчера), так проверка не зависит от пояса машины.
+  const at = (day, hour, minute) => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - day, hour, minute).toISOString();
+  };
+  const msg = (chatId, seq, senderId, body, createdAt) => ({ chatId, seq, senderId, clientId: `k${seq}`, body, createdAt });
+
+  const renderChat = async (chatId, messages) => {
+    chatsApi.fetchChat.mockResolvedValue(chatId === 'g1' ? groupDto : directDto);
+    chatsApi.fetchMessages.mockResolvedValue(withHasMore(messages));
+    const store = configureStore({ reducer: rootReducer });
+    store.dispatch(checkSession.fulfilled(user, 'req'));
+    store.dispatch(fetchChats.pending('req'));
+    store.dispatch(fetchChats.fulfilled([listGroup, listDirect], 'req'));
+    render(
+      <Provider store={store}>
+        <Dialog />
+      </Provider>
+    );
+    await act(async () => {
+      store.dispatch(chatSelected(chatId));
+    });
+    if (messages.length > 0) await screen.findAllByRole('article');
+    return { store };
+  };
+
+  const log = () => screen.getByRole('log', { name: 'Сообщения' });
+
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('у каждого сообщения виден <time> ЧЧ:ММ с полной датой в dateTime', async () => {
+    const createdAt = at(0, 9, 5);
+    await renderChat('d1', [msg('d1', 1, 'u2', 'привет', createdAt), msg('d1', 2, 'u1', 'здорово', at(0, 21, 47))]);
+
+    const [first, second] = screen.getAllByRole('article');
+    expect(within(first).getByText('09:05')).toHaveAttribute('datetime', createdAt);
+    expect(within(second).getByText('21:47')).toBeInTheDocument();
+  });
+
+  it('сообщения разных дней разделены подписью дня: «Вчера», «Сегодня», дата; в одном дне подпись одна', async () => {
+    await renderChat('d1', [
+      msg('d1', 1, 'u2', 'давно', at(20, 10, 0)),
+      msg('d1', 2, 'u2', 'вчера раз', at(1, 10, 0)),
+      msg('d1', 3, 'u1', 'вчера два', at(1, 12, 0)),
+      msg('d1', 4, 'u2', 'сегодня', at(0, 0, 1)),
+    ]);
+
+    const labels = within(log()).getAllByTestId('day-separator').map((node) => node.textContent);
+    expect(labels).toHaveLength(3);
+    expect(labels[0]).toMatch(/^\d{1,2} [а-я]+/);
+    expect(labels.slice(1)).toEqual(['Вчера', 'Сегодня']);
+  });
+
+  it('группа: серия одного автора в пределах 5 минут — имя у первого сообщения, аватар 28 px у последнего', async () => {
+    await renderChat('g1', [
+      msg('g1', 1, 'u2', 'один', at(0, 10, 0)),
+      msg('g1', 2, 'u2', 'два', at(0, 10, 2)),
+      msg('g1', 3, 'u2', 'три', at(0, 10, 4)),
+      msg('g1', 4, 'u1', 'ответ', at(0, 10, 5)),
+    ]);
+
+    const [one, two, three, reply] = screen.getAllByRole('article');
+    expect(within(one).getByText('Боб')).toBeInTheDocument();
+    expect(within(two).queryByText('Боб')).not.toBeInTheDocument();
+    expect(within(three).queryByText('Боб')).not.toBeInTheDocument();
+    expect(within(one).queryByRole('img', { name: 'Боб' })).not.toBeInTheDocument();
+    expect(within(two).queryByRole('img', { name: 'Боб' })).not.toBeInTheDocument();
+    expect(within(three).getByRole('img', { name: 'Боб' })).toHaveClass('_sm');
+    expect(within(reply).queryByRole('img', { name: 'Ann' })).not.toBeInTheDocument();
+  });
+
+  it('пауза больше 5 минут начинает новую серию: имя и аватар повторяются', async () => {
+    await renderChat('g1', [msg('g1', 1, 'u2', 'раз', at(0, 10, 0)), msg('g1', 2, 'u2', 'два', at(0, 10, 6))]);
+
+    const [one, two] = screen.getAllByRole('article');
+    expect(within(one).getByText('Боб')).toBeInTheDocument();
+    expect(within(one).getByRole('img', { name: 'Боб' })).toBeInTheDocument();
+    expect(within(two).getByText('Боб')).toBeInTheDocument();
+    expect(within(two).getByRole('img', { name: 'Боб' })).toBeInTheDocument();
+  });
+
+  it('личный чат: ни имён авторов, ни аватаров в ленте', async () => {
+    await renderChat('d1', [msg('d1', 1, 'u2', 'привет', at(0, 10, 0)), msg('d1', 2, 'u2', 'как дела', at(0, 10, 1))]);
+
+    expect(within(log()).queryByText('Боб')).not.toBeInTheDocument();
+    expect(within(log()).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('позиция в серии — модификаторы пузыря _first и _last; одиночное сообщение — оба', async () => {
+    await renderChat('d1', [
+      msg('d1', 1, 'u2', 'раз', at(0, 10, 0)),
+      msg('d1', 2, 'u2', 'два', at(0, 10, 1)),
+      msg('d1', 3, 'u2', 'три', at(0, 10, 2)),
+      msg('d1', 4, 'u1', 'моё', at(0, 10, 3)),
+    ]);
+
+    const bubbles = ['раз', 'два', 'три', 'моё'].map((body) => screen.getByText(body));
+    expect(bubbles[0]).toHaveClass('_first');
+    expect(bubbles[0]).not.toHaveClass('_last');
+    expect(bubbles[1]).not.toHaveClass('_first', '_last');
+    expect(bubbles[2]).toHaveClass('_last');
+    expect(bubbles[2]).not.toHaveClass('_first');
+    expect(bubbles[3]).toHaveClass('_first', '_last', '_own');
+  });
+
+  it('статус своего сообщения стоит рядом со временем в пузыре', async () => {
+    await renderChat('d1', [msg('d1', 1, 'u1', 'моё', at(0, 10, 3))]);
+
+    const bubble = screen.getByText('моё');
+    expect(within(bubble).getByText('10:03')).toBeInTheDocument();
+    expect(within(bubble).getByRole('img', { name: 'Отправлено' })).toBeInTheDocument();
+  });
+
+  it('сбой отправки: пузырь приглушён, под ним подпись-кнопка «Не отправлено · Повторить»', async () => {
+    chatsApi.postMessage.mockRejectedValueOnce(new ApiError(400, null));
+    await renderChat('d1', []);
+    fireEvent.change(input(), { target: { value: 'привет' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+
+    const retry = await screen.findByRole('button', { name: 'Не отправлено · Повторить' });
+    const row = screen.getByRole('article');
+    const bubble = screen.getByText('привет');
+    expect(bubble).toHaveClass('_failed');
+    expect(bubble).not.toContainElement(retry);
+    expect(row).toContainElement(retry);
+    expect(retry).toHaveTextContent('Не отправлено · Повторить');
+    expect(bubble.compareDocumentPosition(retry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

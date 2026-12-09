@@ -4,34 +4,32 @@
     vertical-align: middle;
 }
 
-.message-status__sending {
-    color: var(--color-text-muted);
-}
-
+/* Различие статусов — формой значка, не цветом: все три в нейтральном цвете метаданных своего пузыря. */
+.message-status__sending,
 .message-status__sent,
 .message-status__read {
-    color: var(--color-success);
+    color: var(--color-own-message-meta);
 }
 
-/* Цель касания 24x24 при иконке 14x14: padding и компенсирующий отрицательный margin не меняют вид и раскладку строки. */
 .message-status__retry {
-    box-sizing: content-box;
-    min-width: 14px;
-    min-height: 14px;
-    padding: 5px;
-    margin: -5px;
+    min-height: 32px;
+    padding: 0 var(--space-1);
     border: 0;
     background: none;
     color: var(--color-danger);
+    font: inherit;
+    font-size: var(--font-size-xs);
     cursor: pointer;
 }
 
-.message-status__glyph {
-    stroke: var(--color-danger-contrast);
+@media (pointer: coarse) {
+    .message-status__retry {
+        min-height: 44px;
+    }
 }
 
 .message-status__retry:hover {
-    opacity: 0.75;
+    text-decoration: underline;
 }
 
 .message-status__retry:focus-visible {

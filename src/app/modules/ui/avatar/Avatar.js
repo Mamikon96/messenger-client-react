@@ -12,11 +12,14 @@ export function getInitials(name) {
 export const SATURATION = 45;
 export const LIGHTNESS = 32;
 
-function colorFor(seed) {
+// Оттенок (0–359) из id или имени; им же красится имя автора в ленте группы.
+export function avatarHue(seed) {
     let hash = 0;
     for (const char of String(seed || "")) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-    return `hsl(${(hash * 137) % 360}, ${SATURATION}%, ${LIGHTNESS}%)`;
+    return (hash * 137) % 360;
 }
+
+const colorFor = (seed) => `hsl(${avatarHue(seed)}, ${SATURATION}%, ${LIGHTNESS}%)`;
 
 // size: sm | md | lg. При отсутствии src или ошибке загрузки показываются инициалы.
 export const Avatar = ({ src, name, id, size = "md", className = "" }) => {

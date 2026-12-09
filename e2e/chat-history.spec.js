@@ -103,7 +103,8 @@ test('[UC-CHAT-02] у direct-чата заголовок — имя собесе
   await expect(page.locator('.dialog__header-title')).toHaveText('Боб Собеседник');
   await expect(page.locator('.dialog__message')).toHaveCount(1);
   await expect(page.locator('.dialog__header-meta')).toHaveCount(0);
-  await expect(page.locator('.dialog__message')).toHaveText('Привет, личка');
+  await expect(page.locator('.dialog__message')).toHaveText(/^Привет, личка\d{2}:\d{2}$/);
+  await expect(page.locator('.dialog__message-author')).toHaveCount(0);
 });
 
 test('[UC-CHAT-02] пока история грузится, рядом с подписью видны скелетон-заглушки', async ({ page }) => {
@@ -190,8 +191,83 @@ test('[UC-MSG-01] отправка в серверном чате после з�
   await page.getByRole('button', { name: 'Send' }).click();
 
   await expect(page.locator('.dialog__message')).toHaveCount(3);
-  await expect(page.locator('.dialog__message').last()).toHaveText('Моё');
-  await expect(page.locator('.dialog__message').last().getByRole('img', { name: 'Отправлено' })).toBeVisible();
+  await expect(page.locator('.dialog__message').last()).toHaveText(/^Моё\d{2}:\d{2}/);
+  const sent = page.locator('.dialog__message').last().getByRole('img', { name: 'Отправлено' });
+  await expect(sent).toBeVisible();
+  // Галочка нейтральная (цвет метаданных своего пузыря), а не зелёная.
+  await expect(sent).toHaveCSS('color', 'rgb(224, 227, 255)');
+});
+
+const clock = (iso) => {
+  const date = new Date(iso);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+};
+
+// Время в локальной зоне браузера (та же, что у Node): day — смещение в днях от сегодняшнего.
+const localIso = (day, hour, minute) => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - day, hour, minute).toISOString();
+};
+
+test('[UC-MSG-04] у каждого сообщения видно время ЧЧ:ММ, дни разделены подписью («Вчера», «Сегодня»)', async ({ page }) => {
+  const yesterday = localIso(1, 21, 30);
+  const today = localIso(0, 0, 5);
+  await mockServer(page, {
+    messagesHandler: (route) => route.fulfill({
+      json: { messages: [{ ...message('d1', 1, 'u-bob', 'Вчерашнее'), createdAt: yesterday }, { ...message('d1', 2, 'u-bob', 'Сегодняшнее'), createdAt: today }], hasMore: false },
+    }),
+  });
+  await login(page);
+
+  await page.locator('.chat', { hasText: 'Боб Собеседник' }).click();
+
+  const bubbles = page.locator('.dialog__message');
+  await expect(bubbles).toHaveCount(2);
+  await expect(bubbles.nth(0).locator('time')).toHaveText(clock(yesterday));
+  await expect(bubbles.nth(1).locator('time')).toHaveText(clock(today));
+  await expect(page.getByTestId('day-separator')).toHaveText(['Вчера', 'Сегодня']);
+});
+
+test('[UC-MSG-04] группа: серия одного автора — имя у первого, аватар 28 px у последнего; свой пузырь акцентный с белым текстом', async ({ page }) => {
+  const at = (minute) => localIso(0, 0, minute);
+  await mockServer(page, {
+    messagesHandler: async (route) => route.fulfill({
+      json: {
+        messages: [
+          { ...message('g1', 1, 'u-bob', 'Раз'), createdAt: at(1) },
+          { ...message('g1', 2, 'u-bob', 'Два'), createdAt: at(3) },
+          { ...message('g1', 3, await sessionUserId(page), 'Ответ'), createdAt: at(4) },
+        ],
+        hasMore: false,
+      },
+    }),
+  });
+  await login(page);
+
+  await page.locator('.chat', { hasText: 'Команда' }).click();
+
+  const rows = page.getByRole('article');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0).locator('.dialog__message-author')).toHaveText('Боб Собеседник');
+  // Цвет имени строится из --author-hue автора и токенов насыщенности/светлоты (светлая тема: 45% / 32%).
+  const [actual, expected] = await rows.nth(0).locator('.dialog__message-author').evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.color = `hsl(${el.style.getPropertyValue('--author-hue')} 45% 32%)`;
+    document.body.append(probe);
+    const result = [getComputedStyle(el).color, getComputedStyle(probe).color];
+    probe.remove();
+    return result;
+  });
+  expect(actual).toBe(expected);
+  await expect(rows.nth(1).locator('.dialog__message-author')).toHaveCount(0);
+  await expect(rows.nth(0).locator('.avatar')).toHaveCount(0);
+  const avatar = rows.nth(1).locator('.avatar');
+  await expect(avatar).toHaveCount(1);
+  const box = await avatar.boundingBox();
+  expect([box.width, box.height]).toEqual([28, 28]);
+  const own = rows.nth(2).locator('.dialog__message');
+  await expect(own).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(own).toHaveCSS('background-color', 'rgb(79, 70, 229)');
 });
 
 // Длинная история группы g1: сообщения 1..100, страница — 50; сервер отдаёт последние до `before` (не включая).
@@ -203,8 +279,8 @@ const longHistoryHandler = ({ failOlder = () => false, total = 100 } = {}) => (r
   return route.fulfill({ json: { messages: seqs.map((seq) => message('g1', seq, 'u-bob', `Сообщение ${seq}`)), hasMore: older.length > seqs.length } });
 };
 
-// Пузырь сообщения по номеру (в группе внутри ещё имя автора, поэтому точное совпадение текста не подходит).
-const bubble = (page, seq) => page.locator('.dialog__message').filter({ hasText: new RegExp(`Сообщение ${seq}$`) });
+// Пузырь сообщения по номеру (в группе внутри ещё имя автора, а после текста сразу идёт время ЧЧ:ММ, поэтому точное совпадение и \\b не подходят).
+const bubble = (page, seq) => page.locator('.dialog__message').filter({ hasText: new RegExp(`Сообщение ${seq}(?:\\d\\d:\\d\\d|\\D|$)`) });
 
 const openLongHistory = async (page, options = {}) => {
   const requests = await mockServer(page, { messagesHandler: longHistoryHandler(options) });
@@ -219,13 +295,18 @@ test('[UC-MSG-04] длинная история: лента открываетс
   const log = page.getByRole('log', { name: 'Сообщения' });
   await expect(page.locator('.dialog__message')).toHaveCount(50);
 
-  await log.evaluate((el) => { el.scrollTop = 0; });
+  // Положение сообщения 51 у верхнего края окна, замеренное синхронно с прокруткой, до прихода подкачки.
+  const offsetBefore = await bubble(page, 51).evaluate((el) => {
+    const content = el.closest('[role="log"]');
+    content.scrollTop = 0;
+    return el.getBoundingClientRect().top - content.getBoundingClientRect().top;
+  });
 
   await expect(page.locator('.dialog__message')).toHaveCount(100);
   const anchor = bubble(page, 51);
-  // Сообщение 51 было самым верхним: после подкачки остаётся у верхнего края окна, а не уезжает в начало истории.
+  // После подкачки сообщение 51 остаётся на том же месте окна, а не уезжает в начало истории; допуск 40 px — на подпиксельные округления.
   const offset = await anchor.evaluate((el) => el.getBoundingClientRect().top - el.closest('[role="log"]').getBoundingClientRect().top);
-  expect(Math.abs(offset)).toBeLessThan(80);
+  expect(Math.abs(offset - offsetBefore)).toBeLessThan(40);
   expect(await log.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 });
 

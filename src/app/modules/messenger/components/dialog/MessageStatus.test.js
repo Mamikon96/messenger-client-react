@@ -21,12 +21,18 @@ describe('MessageStatus', () => {
     expect(screen.getByRole('img', { name: 'Отправляется' })).toBeInTheDocument();
   });
 
-  it('failed — кнопка «Не отправлено. Повторить» вызывает onRetry', () => {
+  it('failed — подпись-кнопка «Не отправлено · Повторить» вызывает onRetry', () => {
     const onRetry = vi.fn();
     render(<MessageStatus status="failed" onRetry={onRetry} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Не отправлено. Повторить' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Не отправлено · Повторить' }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('failed — видимый текст подписи, а не только иконка', () => {
+    render(<MessageStatus status="failed" onRetry={() => {}} />);
+
+    expect(screen.getByRole('button')).toHaveTextContent('Не отправлено · Повторить');
   });
 });

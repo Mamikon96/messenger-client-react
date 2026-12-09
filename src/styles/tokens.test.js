@@ -13,11 +13,12 @@ const THEMED = [
     "--color-danger", "--color-danger-contrast", "--color-success", "--color-own-message",
     "--color-surface-3", "--color-chat-bg", "--color-border-input",
     "--color-accent-strong", "--color-accent-soft", "--color-accent-strong-contrast",
-    "--color-own-message-text", "--color-own-message-meta", "--color-other-message", "--color-danger-soft",
+    "--color-own-message-text", "--color-own-message-meta", "--color-other-message", "--color-danger-soft", "--color-own-message-failed",
+    "--author-name-saturation", "--author-name-lightness",
     "--shadow-xs", "--shadow-sm", "--shadow-md", "--shadow-lg",
 ];
 // Токены, значение которых намеренно одинаково в обеих темах.
-const SAME_IN_THEMES = ["--color-own-message-text", "--color-accent-strong-contrast"];
+const SAME_IN_THEMES = ["--color-own-message", "--color-own-message-text", "--color-accent-strong-contrast"];
 // Общие токены: одинаковы в обеих темах.
 const SHARED = [
     "--font-family", "--font-size-xs", "--font-size-sm", "--font-size-md", "--font-size-lg", "--font-size-xl-2", "--font-size-xl",
@@ -43,6 +44,31 @@ function value(body, name) {
     return body.match(new RegExp(`${name}\\s*:\\s*([^;]+);`))[1].trim();
 }
 
+// Цвет #rrggbb токена: понимает #hex, var(--x) и color-mix(in srgb, var(--a) N%, var(--b)).
+function resolveColor(body, name) {
+    const raw = value(body, name);
+    const mix = raw.match(/^color-mix\(in srgb,\s*var\((--[\w-]+)\)\s+(\d+)%,\s*var\((--[\w-]+)\)\)$/);
+    if (mix) {
+        const [a, b, share] = [resolveColor(body, mix[1]), resolveColor(body, mix[3]), Number(mix[2]) / 100];
+        return `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
+    }
+    const ref = raw.match(/^var\((--[\w-]+)\)$/);
+    return ref ? resolveColor(body, ref[1]) : raw;
+}
+
+// hsl (h в градусах, s и l в процентах) → #rrggbb.
+function hslToHex(h, s, l) {
+    const sat = s / 100;
+    const light = l / 100;
+    const a = sat * Math.min(light, 1 - light);
+    const channel = (n) => {
+        const k = (n + h / 30) % 12;
+        const c = light - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+        return Math.round(c * 255).toString(16).padStart(2, "0");
+    };
+    return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
 // Контраст WCAG 2.x между двумя цветами #rrggbb.
 function luminance(hex) {
     const [r, g, b] = [1, 3, 5].map((i) => {
@@ -61,9 +87,9 @@ const COLOR_TOKENS = THEMED.filter((name) => name.startsWith("--color-") && !SAM
 // Пары «текст на фоне», которые обязаны держать AA (4.5:1) в обеих темах.
 const AA_PAIRS = [
     ["--color-text", "--color-bg"], ["--color-text", "--color-surface"],
-    ["--color-text", "--color-surface-2"], ["--color-text", "--color-own-message"],
+    ["--color-text", "--color-surface-2"],
     ["--color-text-muted", "--color-bg"], ["--color-text-muted", "--color-surface"],
-    ["--color-text-muted", "--color-surface-2"], ["--color-text-muted", "--color-own-message"],
+    ["--color-text-muted", "--color-surface-2"],
     ["--color-accent-contrast", "--color-accent"],
     ["--color-accent", "--color-bg"], ["--color-accent", "--color-surface"],
     ["--color-danger-contrast", "--color-danger"],
@@ -75,6 +101,8 @@ const AA_PAIRS = [
     ["--color-text", "--color-surface-3"], ["--color-text-muted", "--color-surface-3"],
     ["--color-text", "--color-chat-bg"], ["--color-text-muted", "--color-chat-bg"],
     ["--color-danger", "--color-danger-soft"],
+    ["--color-own-message-text", "--color-own-message-failed"], ["--color-own-message-meta", "--color-own-message-failed"],
+    ["--color-danger", "--color-chat-bg"],
 ];
 // Границы полей ввода — небуквенные элементы интерфейса: не менее 3:1 (WCAG 1.4.11).
 const BORDER_INPUT_BACKGROUNDS = ["--color-bg", "--color-surface", "--color-surface-2"];
@@ -107,8 +135,18 @@ describe("tokens.css", () => {
 
     test.each([["светлая", light], ["тёмная", dark]])("контраст AA (4.5:1) в теме: %s", (_, body) => {
         AA_PAIRS.forEach(([fg, bg]) => {
-            expect({ fg, bg, ratio: contrast(value(body, fg), value(body, bg)) >= 4.5 }).toEqual({ fg, bg, ratio: true });
+            expect({ fg, bg, ratio: contrast(resolveColor(body, fg), resolveColor(body, bg)) >= 4.5 }).toEqual({ fg, bg, ratio: true });
         });
+    });
+
+    test.each([["светлая", light], ["тёмная", dark]])("имя автора на --color-other-message держит AA при любом оттенке 0…359 в теме: %s", (_, body) => {
+        const saturation = parseFloat(value(body, "--author-name-saturation"));
+        const lightness = parseFloat(value(body, "--author-name-lightness"));
+        const background = resolveColor(body, "--color-other-message");
+        for (let hue = 0; hue < 360; hue += 1) {
+            const ok = contrast(hslToHex(hue, saturation, lightness), background) >= 4.5;
+            expect({ hue, ok }).toEqual({ hue, ok: true });
+        }
     });
 
     test.each([["светлая", light], ["тёмная", dark]])("граница поля --color-border-input держит 3:1 в теме: %s", (_, body) => {

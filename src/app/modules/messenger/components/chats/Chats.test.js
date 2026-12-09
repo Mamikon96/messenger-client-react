@@ -104,7 +104,7 @@ describe("Chats: загрузка и список", () => {
 
         // две кнопки чатов и «Новая группа»
         expect(await screen.findAllByRole("button")).toHaveLength(3);
-        expect(within(screen.getByRole("button", { name: /^Bob\s*привет, как дела\s*3 непрочитанных$/ })).getByText("B")).toBeInTheDocument();
+        expect(within(screen.getByRole("button", { name: /^Bob\s*15\.10\.26\s*привет, как дела\s*3 непрочитанных$/ })).getByText("B")).toBeInTheDocument();
         expect(within(screen.getByRole("button", { name: "Team" })).getByText("T")).toBeInTheDocument();
         expect(screen.queryByText(/Members/)).not.toBeInTheDocument();
     });

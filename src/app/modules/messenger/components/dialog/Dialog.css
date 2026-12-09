@@ -69,40 +69,115 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
     padding: var(--space-2) var(--space-2) 76px;
+}
+
+.dialog__day {
+    align-self: center;
+    margin: var(--space-3) 0 var(--space-2);
+    padding: 2px var(--space-3);
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
 }
 
 .dialog__row {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: var(--space-2);
     align-self: flex-start;
-    max-width: 70%;
+    max-width: min(72%, 560px);
+    margin-top: 2px;
+}
+
+.dialog__row._first {
+    margin-top: var(--space-3);
 }
 
 .dialog__row._own {
     align-self: flex-end;
 }
 
+/* Скелетоны истории не серия: между ними обычный отступ. */
+.dialog__row._skeleton {
+    align-items: center;
+    margin-top: var(--space-2);
+}
+
+.dialog__avatar {
+    flex: none;
+    width: 28px;
+}
+
+.dialog__stack {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.dialog__row._own .dialog__stack {
+    align-items: flex-end;
+}
+
 .dialog__message {
     min-width: 0;
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    background-color: var(--color-surface-2);
+    border-radius: var(--radius-bubble);
+    background-color: var(--color-other-message);
+    box-shadow: var(--shadow-xs);
     color: var(--color-text);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-/* Статус внутри пузыря (часы, галки) отделён от текста; кнопка повтора стоит вне пузыря и отступ берёт у строки. */
-.dialog__message .message-status {
-    margin-left: 6px;
+/* Хвост серии: угол у «стороны» пузыря сжат; внутри серии сжаты оба угла со стороны автора. */
+.dialog__message:not(._own) {
+    border-bottom-left-radius: var(--radius-bubble-tail);
+    border-top-left-radius: var(--radius-bubble-tail);
+}
+
+.dialog__message:not(._own)._first {
+    border-top-left-radius: var(--radius-bubble);
 }
 
 .dialog__message._own {
+    border-bottom-right-radius: var(--radius-bubble-tail);
+    border-top-right-radius: var(--radius-bubble-tail);
     background-color: var(--color-own-message);
-    color: var(--color-text);
+    box-shadow: none;
+    color: var(--color-own-message-text);
+}
+
+.dialog__message._own._first {
+    border-top-right-radius: var(--radius-bubble);
+}
+
+/* Неотправленное: приглушён только фон, текст остаётся непрозрачным (AA). */
+.dialog__message._own._failed {
+    background-color: var(--color-own-message);
+    background-color: var(--color-own-message-failed);
+}
+
+/* Время и статус — справа в конце текста; float не даёт им увести пузырь на отдельную строку. */
+.dialog__meta {
+    float: right;
+    margin: 6px 0 -2px var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--font-size-xs);
+    line-height: 1;
+    color: var(--color-text-muted);
+}
+
+.dialog__message._own .dialog__meta {
+    color: var(--color-own-message-meta);
+}
+
+.dialog__stack > .message-status__retry {
+    align-self: flex-end;
 }
 
 .dialog__status {
@@ -119,6 +194,7 @@
     display: block;
     font-size: var(--font-size-sm);
     font-weight: 700;
+    color: hsl(var(--author-hue) var(--author-name-saturation) var(--author-name-lightness));
 }
 
 .dialog__counter {
@@ -138,6 +214,10 @@
 @media (max-width: 767px) {
     .dialog {
         grid-column: 1;
+    }
+
+    .dialog__row {
+        max-width: 85%;
     }
 
     .dialog__header .dialog__back {

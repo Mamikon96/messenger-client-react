@@ -26,6 +26,7 @@
   },
   "permissions": {
     "allow": [
+      "Bash(gh pr create:*)",
       "mcp__plugin_playwright_playwright__browser_navigate",
       "mcp__plugin_playwright_playwright__browser_navigate_back",
       "mcp__plugin_playwright_playwright__browser_snapshot",
@@ -48,17 +49,11 @@
     ],
     "ask": [
       "Edit(docs/user-cases.md)",
-      "Write(docs/user-cases.md)",
       "Edit(docs/user-cases/**)",
-      "Write(docs/user-cases/**)",
       "Edit(.ai/user-cases.sha256)",
-      "Write(.ai/user-cases.sha256)",
       "Edit(scripts/approve-usecases.sh)",
-      "Write(scripts/approve-usecases.sh)",
       "Edit(scripts/check-state.*)",
-      "Write(scripts/check-state.*)",
-      "Edit(.claude/settings.json)",
-      "Write(.claude/settings.json)"
+      "Edit(.claude/settings.json)"
     ],
     "deny": [
       "Read(./node_modules/**)",

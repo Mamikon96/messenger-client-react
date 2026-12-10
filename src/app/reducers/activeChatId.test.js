@@ -1,5 +1,6 @@
 import reducer, { selectActiveChat, selectActiveChatId, chatSelected } from './activeChatId';
 import { chatRemoved } from './messageEvents';
+import { createDirectChat, createGroupChat } from './chats';
 
 const chat = { id: 'c1', type: 'group', title: 'One', lastSeq: 0, lastMessage: null, unreadCount: 0 };
 const chats = { ids: ['c1'], entities: { c1: chat } };
@@ -14,9 +15,10 @@ describe('activeChatId reducer', () => {
     expect(reducer('c1', chatSelected('c2'))).toBe('c2');
   });
 
-  it('chatRemoved снимает выбор только с удалённого чата', () => {
-    expect(reducer('c1', chatRemoved('c1'))).toBeNull();
-    expect(reducer('c2', chatRemoved('c1'))).toBe('c2');
+  it('активный чат меняет только chatSelected: chatRemoved и создание чата идут через адрес', () => {
+    expect(reducer('c1', chatRemoved('c1'))).toBe('c1');
+    expect(reducer(null, createDirectChat.fulfilled({ chat: { id: 'd1' } }, 'req', 'u2'))).toBeNull();
+    expect(reducer(null, createGroupChat.fulfilled({ chat: { id: 'g1' } }, 'req', 'Team'))).toBeNull();
   });
 
   it('селекторы: selectActiveChatId и selectActiveChat (чат берётся из chats по id)', () => {

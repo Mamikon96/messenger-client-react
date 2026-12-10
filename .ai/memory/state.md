@@ -1,5 +1,5 @@
 # Состояние frontend
-> Проверено: 2026-12-09 @ 037f583+dirty
+> Проверено: 2026-12-09 @ 160bf80+dirty
 
 ## Общее
 Ранний прототип UI мессенджера (React 19, CRA, Redux Toolkit). Сетевой слой — auth (`src/app/services/apiClient.js`, `src/app/services/authApi.js`: проверка сессии, вход и регистрация по паролю, выход), список чатов, карточка чата и история сообщений (`src/app/services/chatsApi.js`, `src/app/reducers/chatHistory.js`, FE-38, FE-39: загрузка при открытии серверного чата, подкачка старых — thunk без триггера до FE-27); отправка — только в Redux; бэкенд — отдельный проект `messenger-server`. Тесты: unit (`chats`, `messages`, `Dialog`, `auth`, `store`, `UserMenu`, `apiClient`, `authApi`, `App`, `tokens`, `useTheme`, `Login`, `Button`, `IconButton`, `Input`, `Avatar`, `globalStyles`), e2e: `smoke`, `chats`, `tokens`, `theme`, `ui-primitives`, `messages`, `login` (сессия после перезагрузки, сбой проверки сессии, тёмная тема экрана входа), `password-auth` (вход и регистрация по паролю, FE-89), `login-errors`, `login-validation`, `logout`, `session-closed` (сессия закрыта вне вкладки, FE-35), mock-BFF proxy и контрактные (контрактные в приёмке пропускаются без `MOCK_BFF_URL` — FE-53); вход и имя пользователя в e2e — через общий хелпер `e2e/helpers/auth.js` (FE-58; с FE-89 — форма логина и пароля, засеянный `alice` mock-BFF).
@@ -17,6 +17,7 @@
 - Экран входа: вкладки «Вход» / «Регистрация», форма логина и пароля, ошибки сервера по кодам: поля — по `details` (`field` + `code`), «Неверный логин или пароль», «Этот логин уже занят» у поля, отключение, `429` с секундами из `Retry-After` (секунды или минуты), «Не удалось войти. Проверьте соединение…» для сети, `5xx`, `403 forbidden` (FE-91); неожиданные ответы — «Не удалось войти. Попробуйте ещё раз.», `429` от минуты — в минутах (FE-89, FE-91); OAuth и задел passkey удалены (FE-90)
 - UI-примитивы `Button`/`IconButton`/`Input`/`Avatar` в `src/app/modules/ui/`; кнопки и поля приложения на них (FE-24)
 - mock-BFF (`mock-bff/server.js`, `npm run mock-bff`): вход и регистрация по паролю по `docs/client-integration.md` (`POST /api/auth/register`, `/login`, засеянные `alice`, `bob`, `admin`, `disabled`, пароль `correct-horse-1`; FE-88); OAuth-маршрутов нет (FE-90); `logout-all`, `PATCH /api/me`, `me/password` ещё нет (FE-93…FE-95); dev-сервер и e2e проксируют на него `/api` (FE-11)
+- Адрес чата в URL (FE-205, FE-D65, FE-D67): `react-router` 8.x, `BrowserRouter`; `/` — список, `/chat/:id` — открытый чат (прямая ссылка и перезагрузка работают), неизвестный адрес и чат вне списка → `/` с заменой записи; «Назад» на узком экране — шаг назад по истории или `/` при прямой ссылке; e2e `chat-url` (`[UC-CHAT-02]`, `[UC-UI-02]`); устройство — `architecture/data-flow.md`
 - Гейт входа в `src/App.js` по `auth.status`: «Загрузка…» / экран `Login` (форма логина и пароля) / мессенджер / ошибка с кнопкой «Повторить»
 
 ## Известные проблемы
@@ -30,7 +31,7 @@
 9. `mock-bff/server.js`: не отдаёт чаты и историю (`GET /api/chats` всегда `[]`, `GET /api/chats/:id`, `/messages`, `POST .../messages` — 404); созданный из поиска чат на стенде сразу с ошибкой загрузки сообщений, новый чат встаёт в конец списка, а не наверх. → FE-159
 
 ## Последняя приёмка
-`npm run accept` → код выхода 0 (штамп `.qa/accept.json` 2026-12-09) · ревью react-reviewer APPROVE (3 раунда), QA qa-tester PASS (полный проход, 37 кейсов, FE-D56) · FE-204 · 2026-12-09
+`npm run accept` → код выхода 0 (штамп `.qa/accept.json` 2026-12-09) · ревью react-reviewer APPROVE WITH FIXES (правки внесены), QA qa-tester PASS (полный проход, 37 кейсов, FE-D56) · FE-205 · 2026-12-10
 
 ## Фокус сейчас
 Эпик входа по логину/паролю (FE-D38, SH-D18) и экран чатов закрыты по FE-28 (`Header`, `UserMenu`) включительно; история — `done.md`. Прочтение (FE-43) закрыто; адаптив (FE-30) закрыт; дальше — эпик редизайна FE-199 (направление FE-D64, отчёты `docs/design-review/`), затем по бэклогу.

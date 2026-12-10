@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Navigate, Outlet, Route, Routes } from 'react-router';
 import './App.css';
 import Header from './app/modules/header/Header';
 import Login from './app/modules/login/Login';
@@ -26,13 +27,25 @@ function App() {
   const renderContent = () => {
     switch (status) {
       case 'authenticated':
+        // Один макет на «/» и «/chat/:id»: смена адреса не перемонтирует мессенджер. Остальные адреса ведут на «/».
         return (
-          <>
-            <Header/>
-            <ErrorBoundary>
-              <Messenger key={userId}/>
-            </ErrorBoundary>
-          </>
+          <Routes>
+            <Route
+              element={(
+                <>
+                  <Header/>
+                  <ErrorBoundary>
+                    <Messenger key={userId}/>
+                  </ErrorBoundary>
+                  <Outlet/>
+                </>
+              )}
+            >
+              <Route index element={null}/>
+              <Route path="chat/:id" element={null}/>
+              <Route path="*" element={<Navigate to="/" replace/>}/>
+            </Route>
+          </Routes>
         );
       case 'anonymous':
       case 'sessionClosed':

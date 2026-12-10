@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Button } from "../../../ui/button/Button";
 import { Input } from "../../../ui/input/Input";
+import { useOpenChat } from "../../useOpenChat";
 import { createGroupChat, selectIsCreatingGroup } from "../../../../reducers/chats";
 import { GROUP_TITLE_ERRORS, validateGroupTitle } from "../../groupTitle";
 import "./CreateGroup.css";
 
 const FAILED = "Не удалось создать группу.";
 
-// Кнопка «Новая группа» и форма с названием. Успех очищает и закрывает форму; открытие созданной группы — на слайсах (activeChatId).
+// Кнопка «Новая группа» и форма с названием. Успех очищает и закрывает форму; созданная группа открывается переходом на её адрес.
 function CreateGroup() {
     const dispatch = useDispatch();
+    const openChat = useOpenChat();
     const creating = useSelector(selectIsCreatingGroup);
     const [open, setOpen] = useState(false);
     const [title, setTitle] = useState("");
@@ -51,6 +53,7 @@ function CreateGroup() {
         dispatch(createGroupChat(trimmed)).then((result) => {
             if (createGroupChat.fulfilled.match(result)) {
                 close();
+                openChat(result.payload.chat.id);
                 return;
             }
             if (!createGroupChat.rejected.match(result)) return;

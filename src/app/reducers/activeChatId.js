@@ -1,17 +1,12 @@
 import { createSlice } from '@reduxjs/toolkit'
-import { createDirectChat, createGroupChat, selectChatById } from './chats'
-import { chatRemoved } from './messageEvents'
+import { selectChatById } from './chats'
 
+// Открытый чат определяет адрес (/chat/:id): id попадает сюда единственным путём — useChatRoute в Messenger. Создание и удаление чата меняют адрес, а не это состояние.
 export const activeChatIdSlice = createSlice({
     name: "activeChatId",
     initialState: null,
     reducers: {
         chatSelected: (state, action) => action.payload,
-    },
-    extraReducers: (builder) => {
-        builder.addCase(createDirectChat.fulfilled, (state, action) => action.payload.chat.id)
-        builder.addCase(createGroupChat.fulfilled, (state, action) => action.payload.chat.id)
-        builder.addCase(chatRemoved, (state, action) => (state === action.payload ? null : state))
     },
 })
 

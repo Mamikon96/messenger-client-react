@@ -1,14 +1,17 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
+import { MemoryRouter } from "react-router";
 import { configureStore } from "@reduxjs/toolkit";
 import Chats from "./Chats";
 import { rootReducer } from "../../../../store";
 import { fetchChats } from "../../../../reducers/chats";
+import { chatSelected } from "../../../../reducers/activeChatId";
 import { checkSession, logout } from "../../../../reducers/auth";
 import { ApiError } from "../../../../services/apiClient";
 import { searchUsers } from "../../../../services/usersApi";
 import * as chatsApi from "../../../../services/chatsApi";
+import { LocationProbe } from "../../../../../testUtils/LocationProbe";
 
 const user = userEvent.setup();
 
@@ -24,16 +27,19 @@ const me = { id: "u1", login: "ann", firstName: "Ann", lastName: "", name: "Ann"
 // dispatch вне обработчика React — в act, чтобы обновления компонента не давали предупреждений
 const load = (store) => act(() => store.dispatch(fetchChats()));
 
-const renderChats = async (response, props = {}) => {
+const renderChats = async (response, props = {}, initialEntries = ["/"]) => {
     chatsApi.fetchChats.mockImplementation(() => response);
     const store = configureStore({ reducer: rootReducer });
     store.dispatch(checkSession.fulfilled(me, "req"));
-    render(
+    const view = render(
         <Provider store={store}>
-            <Chats {...props} />
+            <MemoryRouter initialEntries={initialEntries}>
+                <Chats {...props} />
+                <LocationProbe />
+            </MemoryRouter>
         </Provider>
     );
-    return { store };
+    return { store, ...view };
 };
 
 afterEach(() => {
@@ -109,11 +115,13 @@ describe("Chats: загрузка и список", () => {
         expect(screen.queryByText(/Members/)).not.toBeInTheDocument();
     });
 
-    test("клик по карточке делает чат активным", async () => {
+    test("активный чат подсвечен в списке", async () => {
         const { store } = await renderChats(Promise.resolve([group, direct]));
         await load(store);
 
-        fireEvent.click(await screen.findByRole("button", { name: /Team/ }));
+        act(() => {
+            store.dispatch(chatSelected("g1"));
+        });
 
         expect(screen.getByRole("button", { name: /Team/ })).toHaveClass("_active");
         expect(screen.getByRole("button", { name: /Bob/ })).not.toHaveClass("_active");
@@ -157,15 +165,15 @@ describe("Chats: поиск людей", () => {
         expect(searchUsers).toHaveBeenCalledWith("Bo", expect.any(Object));
     });
 
-    test("«Написать» создаёт direct-чат: он появляется в списке и становится активным", async () => {
+    test("«Написать» создаёт direct-чат: он появляется в списке, адрес меняется на /chat/<id>", async () => {
         chatsApi.postDirectChat.mockResolvedValue(bobDto);
         const store = await search();
 
         await user.click(await screen.findByRole("button", { name: "Написать Bob" }));
 
         expect(chatsApi.postDirectChat).toHaveBeenCalledWith("u2", expect.any(Object));
-        await waitFor(() => expect(store.getState().activeChatId).toBe("d9"));
-        expect(screen.getByRole("button", { name: /^Bob/, current: true })).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/chat/d9"));
+        expect(store.getState().chats.entities.d9).toBeDefined();
     });
 
     test("пока идёт создание, строка человека помечена занятой (aria-busy) без потери фокуса, повторный клик игнорируется", async () => {
@@ -239,5 +247,40 @@ describe("Chats: поиск людей", () => {
         await user.click(await screen.findByRole("button", { name: "Написать Bob" }));
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось открыть чат.");
+    });
+});
+
+describe("Chats: адрес чата и фокус", () => {
+    test("клик по строке чата открывает его через адрес /chat/<id>, активный чат из хранилища не меняется напрямую", async () => {
+        const { store } = await renderChats(Promise.resolve([direct, group]));
+        await load(store);
+
+        await user.click(await screen.findByRole("button", { name: "Team" }));
+
+        expect(screen.getByTestId("location")).toHaveTextContent("/chat/g1");
+        expect(store.getState().activeChatId).toBeNull();
+    });
+
+    test("когда открытый чат закрывается, фокус возвращается на его строку в списке", async () => {
+        const { store } = await renderChats(Promise.resolve([direct, group]));
+        await load(store);
+        await screen.findByRole("button", { name: "Team" });
+        act(() => {
+            store.dispatch(chatSelected("g1"));
+        });
+        expect(screen.getByRole("button", { name: "Team" })).not.toHaveFocus();
+
+        act(() => {
+            store.dispatch(chatSelected(null));
+        });
+
+        expect(screen.getByRole("button", { name: "Team" })).toHaveFocus();
+    });
+
+    test("первая загрузка без открытого чата фокус не забирает", async () => {
+        const { store } = await renderChats(Promise.resolve([direct, group]));
+        await load(store);
+
+        expect(await screen.findByRole("button", { name: "Team" })).not.toHaveFocus();
     });
 });

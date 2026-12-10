@@ -118,7 +118,7 @@ export const renameChat = createAsyncThunk(
 const REMOVE_ERRORS = { 403: 'forbidden', 404: 'not_found' }
 
 // Убрать участника userId из группы chatId или выйти из неё, если userId — я (DELETE /api/chats/{id}/members/{userId}: 204).
-// Успех: участник уходит из состава; если это я — чат убирается из стора через chatRemoved (активный чат сбрасывают слайсы). Пока идёт запрос управления группой, повторный запуск отменяется (condition).
+// Успех: участник уходит из состава; если это я — чат убирается из стора через chatRemoved, закрытие открытого чата — редирект в useChatRoute. Пока идёт запрос управления группой, повторный запуск отменяется (condition).
 // Ошибка отклоняет thunk кодом: 'forbidden' / 'not_found' / 'failed', 'stale' — store сбросили, пока шёл запрос.
 export const removeChatMember = createAsyncThunk(
     'chats/removeChatMember',
